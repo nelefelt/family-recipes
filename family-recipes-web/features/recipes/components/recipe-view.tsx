@@ -1,4 +1,5 @@
 import { Leaf, ListOrdered } from "lucide-react";
+import { RecipePhoto } from "@/features/recipes/components/recipe-photo";
 import type { RecipeResponse } from "@/features/recipes/types/recipe";
 
 interface RecipeViewProps {
@@ -13,6 +14,13 @@ export const RecipeView = ({ recipe }: RecipeViewProps) => {
 
   return (
     <article className="flex min-w-0 flex-col gap-4">
+      {recipe.imageUrl ? (
+        // The photo leads the page, so it loads right away. The height cap keeps the title in view on a
+        // phone, and the box hides itself if the image fails to load.
+        <div className="aspect-[4/3] max-h-[min(56svh,30rem)] w-full not-has-[img]:hidden overflow-hidden rounded-3xl bg-secondary/70 shadow-sm ring-1 ring-border/50 sm:aspect-[16/9]">
+          <RecipePhoto src={recipe.imageUrl} alt={recipe.title} loading="eager" fallback={null} />
+        </div>
+      ) : null}
       <header className="flex min-w-0 flex-col gap-3">
         <h1 className="font-heading text-4xl leading-tight font-medium tracking-tight wrap-anywhere text-foreground">
           {recipe.title}
