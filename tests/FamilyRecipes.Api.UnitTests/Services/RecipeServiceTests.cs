@@ -1,5 +1,6 @@
 using FamilyRecipes.Api.DTOs.Requests;
 using FamilyRecipes.Api.Exceptions;
+using FamilyRecipes.Api.Images;
 using FamilyRecipes.Api.Models;
 using FamilyRecipes.Api.Repositories;
 using FamilyRecipes.Api.Services;
@@ -15,12 +16,13 @@ public sealed class RecipeServiceTests
 
     private readonly IRecipeRepository _recipeRepository = Substitute.For<IRecipeRepository>();
     private readonly IUserService _userService = Substitute.For<IUserService>();
+    private readonly IRecipeImageStore _imageStore = Substitute.For<IRecipeImageStore>();
     private readonly FakeTimeProvider _timeProvider = new(Now);
     private readonly RecipeService _sut;
 
     public RecipeServiceTests()
     {
-        _sut = new RecipeService(_recipeRepository, _userService, _timeProvider);
+        _sut = new RecipeService(_recipeRepository, _userService, _imageStore, _timeProvider);
     }
 
     [Fact]
@@ -48,10 +50,48 @@ public sealed class RecipeServiceTests
         var recipe = CreateRecipe(id: 10, owner);
         _recipeRepository.GetByIdAsync(recipe.Id, cancellationToken).Returns(recipe);
         _userService.GetOrCreateCurrentAsync(cancellationToken).Returns(owner);
-        _recipeRepository.DeleteOwnedAsync(recipe.Id, owner.Id, cancellationToken).Returns(0);
+        _recipeRepository.DeleteOwnedAsync(recipe.Id, owner.Id, cancellationToken).Returns((DeletedRecipe?)null);
 
         await Assert.ThrowsAsync<RecipeNotFoundException>(
             () => _sut.DeleteRecipeAsync(recipe.Id, cancellationToken));
+    }
+
+    [Fact]
+    public async Task DeleteRecipeAsync_WhenDeletedRowHadAnImage_DeletesThatBlobAfterTheRow()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var owner = CreateUser(id: 1, externalId: "user-a");
+        var recipe = CreateRecipe(id: 10, owner);
+        // The earlier read is stale: the row that was actually deleted points at a newer image.
+        recipe.ImageBlobName = "recipes/10/stale.webp";
+        _recipeRepository.GetByIdAsync(recipe.Id, cancellationToken).Returns(recipe);
+        _userService.GetOrCreateCurrentAsync(cancellationToken).Returns(owner);
+        _recipeRepository.DeleteOwnedAsync(recipe.Id, owner.Id, cancellationToken)
+            .Returns(new DeletedRecipe { ImageBlobName = "recipes/10/current.webp" });
+
+        await _sut.DeleteRecipeAsync(recipe.Id, cancellationToken);
+
+        Received.InOrder(() =>
+        {
+            _recipeRepository.DeleteOwnedAsync(recipe.Id, owner.Id, cancellationToken);
+            _imageStore.DeleteAsync("recipes/10/current.webp");
+        });
+        await _imageStore.DidNotReceive().DeleteAsync("recipes/10/stale.webp");
+    }
+
+    [Fact]
+    public async Task DeleteRecipeAsync_WhenDeletedRowHadNoImage_DeletesNoBlob()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var owner = CreateUser(id: 1, externalId: "user-a");
+        var recipe = CreateRecipe(id: 10, owner);
+        _recipeRepository.GetByIdAsync(recipe.Id, cancellationToken).Returns(recipe);
+        _userService.GetOrCreateCurrentAsync(cancellationToken).Returns(owner);
+        _recipeRepository.DeleteOwnedAsync(recipe.Id, owner.Id, cancellationToken).Returns(new DeletedRecipe());
+
+        await _sut.DeleteRecipeAsync(recipe.Id, cancellationToken);
+
+        await _imageStore.DidNotReceive().DeleteAsync(Arg.Any<string>());
     }
 
     [Fact]

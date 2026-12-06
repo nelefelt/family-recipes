@@ -1,5 +1,7 @@
+using Azure.Storage.Blobs;
 using FamilyRecipes.Api.Data;
 using Microsoft.EntityFrameworkCore;
+using Testcontainers.Azurite;
 using Testcontainers.MsSql;
 
 namespace FamilyRecipes.Api.E2EHost;
@@ -11,19 +13,26 @@ internal static class E2EHost
 
     private static async Task Main()
     {
-        // Ryuk, the Testcontainers cleanup container, removes the database when this process exits.
+        // Ryuk, the Testcontainers cleanup container, removes both containers when this process exits.
         var database = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04")
             .WithDatabase("FamilyRecipesE2E")
             .Build();
+        var storage = new AzuriteBuilder("mcr.microsoft.com/azure-storage/azurite:3.38.0")
+            .WithInMemoryPersistence()
+            .Build();
 
-        await database.StartAsync();
+        await Task.WhenAll(database.StartAsync(), storage.StartAsync());
 
         var connectionString = database.GetConnectionString();
+        var storageConnectionString = storage.GetConnectionString();
 
-        // Runs before the server starts, so /health cannot answer until the tables exist.
+        // Runs before the server starts, so /health cannot answer until the tables and the image container exist.
         await MigrateAsync(connectionString);
+        await new BlobServiceClient(storageConnectionString)
+            .GetBlobContainerClient("recipe-images")
+            .CreateIfNotExistsAsync();
 
-        var factory = new E2EApiFactory(connectionString);
+        var factory = new E2EApiFactory(connectionString, storageConnectionString);
         factory.UseKestrel(Port);
         factory.StartServer();
 

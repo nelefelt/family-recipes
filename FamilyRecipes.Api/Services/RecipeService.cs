@@ -4,6 +4,7 @@ using FamilyRecipes.Api.Data;
 using FamilyRecipes.Api.DTOs.Requests;
 using FamilyRecipes.Api.DTOs.Responses;
 using FamilyRecipes.Api.Exceptions;
+using FamilyRecipes.Api.Images;
 using FamilyRecipes.Api.Mappers;
 using FamilyRecipes.Api.Models;
 using FamilyRecipes.Api.Repositories;
@@ -14,15 +15,20 @@ namespace FamilyRecipes.Api.Services;
 public class RecipeService(
     IRecipeRepository recipeRepository,
     IUserService userService,
+    IRecipeImageStore imageStore,
     TimeProvider timeProvider) : IRecipeService
 {
     public async Task<IReadOnlyList<RecipeResponse>> GetRecipesAsync(CancellationToken cancellationToken)
     {
         var recipes = await recipeRepository.GetAllAsync(cancellationToken);
+        var responses = new List<RecipeResponse>(recipes.Count);
 
-        return recipes
-            .Select(recipe => recipe.ToResponse())
-            .ToList();
+        foreach (var recipe in recipes)
+        {
+            responses.Add(await recipe.ToResponseAsync(imageStore, cancellationToken));
+        }
+
+        return responses;
     }
 
     public async Task<RecipeResponse> GetRecipeByIdAsync(int id, CancellationToken cancellationToken)
@@ -34,7 +40,7 @@ public class RecipeService(
             throw new RecipeNotFoundException(id);
         }
 
-        return recipe.ToResponse();
+        return await recipe.ToResponseAsync(imageStore, cancellationToken);
     }
 
     public async Task DeleteRecipeAsync(int id, CancellationToken cancellationToken)
@@ -53,12 +59,18 @@ public class RecipeService(
             throw new RecipeForbiddenException(id);
         }
 
-        var deletedCount = await recipeRepository.DeleteOwnedAsync(id, currentUser.Id, cancellationToken);
+        var deletedRecipe = await recipeRepository.DeleteOwnedAsync(id, currentUser.Id, cancellationToken);
 
         // Another request deleted the recipe after our read.
-        if (deletedCount == 0)
+        if (deletedRecipe is null)
         {
             throw new RecipeNotFoundException(id);
+        }
+
+        // The row is gone, so nothing references the image any more (ADR 0004).
+        if (deletedRecipe.ImageBlobName is not null)
+        {
+            await imageStore.DeleteAsync(deletedRecipe.ImageBlobName);
         }
     }
 
@@ -77,7 +89,8 @@ public class RecipeService(
 
             if (existingRecipe is not null)
             {
-                return ReturnExistingOrThrow(existingRecipe, key, requestHash);
+                return await EnsureSameRequest(existingRecipe, key, requestHash)
+                    .ToResponseAsync(imageStore, cancellationToken);
             }
         }
 
@@ -120,15 +133,16 @@ public class RecipeService(
                 throw;
             }
 
-            return ReturnExistingOrThrow(concurrentlyCreatedRecipe, conflictingKey, requestHash);
+            return await EnsureSameRequest(concurrentlyCreatedRecipe, conflictingKey, requestHash)
+                .ToResponseAsync(imageStore, cancellationToken);
         }
 
-        return recipe.ToResponse();
+        return await recipe.ToResponseAsync(imageStore, cancellationToken);
     }
 
     // Both paths, the direct lookup and the one after a unique violation, end here, so the same key with
     // different content is always rejected.
-    private static RecipeResponse ReturnExistingOrThrow(Recipe existingRecipe, Guid idempotencyKey, byte[] requestHash)
+    private static Recipe EnsureSameRequest(Recipe existingRecipe, Guid idempotencyKey, byte[] requestHash)
     {
         if (existingRecipe.IdempotencyRequestHash is null ||
             !existingRecipe.IdempotencyRequestHash.AsSpan().SequenceEqual(requestHash))
@@ -136,7 +150,7 @@ public class RecipeService(
             throw new IdempotencyKeyReusedException(idempotencyKey);
         }
 
-        return existingRecipe.ToResponse();
+        return existingRecipe;
     }
 
     private static byte[] ComputeRequestHash(CreateRecipeRequest request)
@@ -188,7 +202,7 @@ public class RecipeService(
             throw new RecipeConflictException(id);
         }
 
-        return recipe.ToResponse();
+        return await recipe.ToResponseAsync(imageStore, cancellationToken);
     }
 
     private static List<Ingredient> ToIngredients(IReadOnlyList<IngredientRequest> ingredients)

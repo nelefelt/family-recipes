@@ -1,12 +1,19 @@
 using FamilyRecipes.Api.DTOs.Responses;
+using FamilyRecipes.Api.Images;
 using FamilyRecipes.Api.Models;
 
 namespace FamilyRecipes.Api.Mappers;
 
 public static class RecipeMapper
 {
-    public static RecipeResponse ToResponse(this Recipe recipe)
+    // Async because the image link is signed when the response is made (ADR 0002).
+    public static async Task<RecipeResponse> ToResponseAsync(
+        this Recipe recipe,
+        IRecipeImageStore imageStore,
+        CancellationToken cancellationToken)
     {
+        var imageUrl = await imageStore.GetReadUriAsync(recipe.ImageBlobName, cancellationToken);
+
         return new RecipeResponse
         {
             Id = recipe.Id,
@@ -18,6 +25,7 @@ public static class RecipeMapper
             CreatedAt = recipe.CreatedAt,
             UpdatedAt = recipe.UpdatedAt,
             Ingredients = recipe.Ingredients.Select(ingredient => ingredient.ToResponse()).ToList(),
+            ImageUrl = imageUrl?.AbsoluteUri,
             Version = recipe.RowVersion
         };
     }

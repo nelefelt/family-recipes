@@ -30,6 +30,7 @@ const existingRecipe: RecipeResponse = {
   createdAt: "2026-01-01T12:00:00Z",
   updatedAt: "2026-01-01T12:00:00Z",
   ingredients: [{ id: 1, name: "Pasta", amount: 250, unit: "g" }],
+  imageUrl: null,
   version: "AAAAAAAAB9E=",
 };
 

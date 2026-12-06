@@ -1,13 +1,18 @@
+using Azure.Identity;
+using Azure.Storage.Blobs;
 using FamilyRecipes.Api.Authentication;
 using FamilyRecipes.Api.Data;
 using FamilyRecipes.Api.Exceptions;
+using FamilyRecipes.Api.Images;
 using FamilyRecipes.Api.Logging;
 using FamilyRecipes.Api.Repositories;
 using FamilyRecipes.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Microsoft.Identity.Web;
 using Serilog;
+using System.Reflection;
 using System.Text.Json.Serialization;
 
 LoggingExtensions.CreateBootstrapLogger();
@@ -47,7 +52,34 @@ try
     builder.Services.AddScoped<IUserRepository, UserRepository>();
     builder.Services.AddScoped<IRecipeService, RecipeService>();
     builder.Services.AddScoped<IUserService, UserService>();
+    builder.Services.AddScoped<IRecipeImageService, RecipeImageService>();
     builder.Services.AddSingleton(TimeProvider.System);
+
+    // The build starts the app once to write openapi/FamilyRecipes.Api.json, with no storage configured.
+    var isOpenApiBuild = Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider";
+
+    var recipeImagesOptions = builder.Services.AddOptions<RecipeImagesOptions>()
+        .Bind(builder.Configuration.GetSection(RecipeImagesOptions.SectionName))
+        .ValidateDataAnnotations()
+        .Validate(
+            options => options.HasExactlyOneStorageAccount(),
+            "Set exactly one of RecipeImages:BlobServiceUri and RecipeImages:ConnectionString.");
+
+    if (!isOpenApiBuild)
+    {
+        recipeImagesOptions.ValidateOnStart();
+    }
+    builder.Services.AddSingleton(services =>
+    {
+        var options = services.GetRequiredService<IOptions<RecipeImagesOptions>>().Value;
+
+        // Azure: the API's system-assigned managed identity. Locally and in tests: Azurite.
+        return options.BlobServiceUri is not null
+            ? new BlobServiceClient(options.BlobServiceUri, new ManagedIdentityCredential(ManagedIdentityId.SystemAssigned))
+            : new BlobServiceClient(options.ConnectionString);
+    });
+    builder.Services.AddSingleton<IRecipeImageStore, BlobRecipeImageStore>();
+    builder.Services.AddSingleton<IRecipeImageProcessor, RecipeImageProcessor>();
 
     builder.Services.AddHttpContextAccessor();
 
@@ -82,8 +114,15 @@ try
     app.UseSerilogRequestLogging();
     app.UseExceptionHandler();
 
-    if (app.Environment.IsDevelopment())
+    // Not while the build writes the OpenAPI document or dotnet ef inspects the app: Azurite may not be running.
+    if (app.Environment.IsDevelopment() && !isOpenApiBuild && !EF.IsDesignTime)
     {
+        // Azurite starts empty. In Azure the container already exists (docs/deploy.md).
+        var imageOptions = app.Services.GetRequiredService<IOptions<RecipeImagesOptions>>().Value;
+        await app.Services.GetRequiredService<BlobServiceClient>()
+            .GetBlobContainerClient(imageOptions.ContainerName)
+            .CreateIfNotExistsAsync();
+
         app.MapOpenApi();
 
         app.UseSwaggerUI(options =>

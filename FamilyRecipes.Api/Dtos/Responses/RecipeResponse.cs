@@ -12,5 +12,8 @@ public class RecipeResponse
     public required DateTime UpdatedAt { get; set; }
     public required IReadOnlyList<IngredientResponse> Ingredients { get; set; }
 
+    // A read-only link that expires within two hours, or null without an image. Do not store it.
+    public required string? ImageUrl { get; set; }
+
     public required byte[] Version { get; set; }
 }

@@ -35,10 +35,23 @@ Region: Sweden Central. Resource group: `rg-family-recipes`. Infra is portal-man
 | Web | `familyrecipes-web-nelefelt` | Node 24, Next.js standalone, start `node server.js` |
 | SQL server / database | `familyrecipes-sql-nelefelt` / `familyrecipes` | Azure SQL, Entra-only auth |
 | Deploy identity | `id-familyrecipes-deploy` | User-assigned managed identity |
+| Storage account / container | `stfamilyrecipesnelefelt` / `recipe-images` | StorageV2, Standard LRS, Hot. Recipe images ([ADR 0002](adr/0002-recipe-images-are-private-and-read-through-sas.md)) |
 
 Public URLs are the App Service **unique** hostnames (`*.swedencentral-01.azurewebsites.net`), stored in GitHub `AZURE_API_BASE_URL` and `AZURE_WEB_BASE_URL`. Do not use `https://{app}.azurewebsites.net`; DNS will fail.
 
 SQL is Entra-only. There is no SQL username/password. The API never opens a SQL firewall rule; only the GitHub runner does, for the duration of `efbundle`.
+
+Blob Storage is Entra-only too. Settings on `stfamilyrecipesnelefelt`:
+
+- Access: shared key access off, so there is no account key to use. Anonymous blob access off; `recipe-images` is private.
+- Transport: TLS 1.2 minimum, HTTPS only.
+- Network: public network access on, default action Allow. Browsers load images straight from the blob endpoint with read-only SAS links that the API signs with a user delegation key. The links and Entra are the protection, not the network.
+- Data protection: blob and container soft delete for 7 days ([ADR 0004](adr/0004-image-writes-favour-orphans-over-broken-images.md)). Versioning off.
+- Not configured: no private endpoint, CDN or diagnostic settings.
+- Microsoft Defender for Storage is off for the subscription: `Microsoft.Security` is not registered. `Microsoft.Storage` was registered for this account.
+- Tag `app=family-recipes`.
+
+The deploy pipeline does not touch storage.
 
 ## Identity
 
@@ -47,7 +60,7 @@ Azure RBAC (control plane) and SQL users (data plane) are separate. An IAM role 
 | Principal | Kind | Azure RBAC | SQL database roles |
 |---|---|---|---|
 | `id-familyrecipes-deploy` | User-assigned MI. Federated credential subject: `repo:<org-id>/<repo-id>:environment:production` | Website Contributor on **each** web app. Custom role **SQL Firewall Rule Operator** on the **SQL server** (`Microsoft.Sql/servers/firewallRules` only) | `db_ddladmin`, `db_datareader`, `db_datawriter` |
-| API app `familyrecipes-api-nelefelt` | System-assigned MI | None on the SQL *resource*. It does not manage Azure. | `db_datareader`, `db_datawriter` |
+| API app `familyrecipes-api-nelefelt` | System-assigned MI | None on the SQL *resource*. It does not manage Azure. Storage Blob Data Contributor on container `recipe-images` only. Storage Blob Delegator on `stfamilyrecipesnelefelt`, to get user delegation keys for SAS. | `db_datareader`, `db_datawriter` |
 | End users | CIAM user flow `FamilyRecipesSignUpSignIn` | None | None. They call the API with a JWT. |
 
 The API connects with App Setting `ConnectionStrings__DefaultConnection` using `Authentication=Active Directory Default`. The token is the app’s system-assigned identity. The database guest list is `CREATE USER … FROM EXTERNAL PROVIDER` inside the database, not an IAM assignment on the SQL server.
@@ -90,12 +103,15 @@ Next.js `NEXT_PUBLIC_*` is compiled into the web artifact during `package`. Chan
 | `AZURE_API_BASE_URL`, `AZURE_WEB_BASE_URL` | Environment `production` | Smoke tests; web URL is also the SPA origin |
 | `NEXT_PUBLIC_MSAL_*`, `NEXT_PUBLIC_API_SCOPE`, `NEXT_PUBLIC_API_BASE_URL` | Environment `production` | Web **build** in `package` |
 | `ConnectionStrings__DefaultConnection` | API App Service settings | Runtime SQL (`Active Directory Default`) |
+| `RecipeImages__BlobServiceUri` = `https://stfamilyrecipesnelefelt.blob.core.windows.net/`, `RecipeImages__ContainerName` = `recipe-images` | API App Service settings | Recipe image storage, through the API's managed identity. No secret. |
 | `Cors__AllowedOrigins__0` | API App Service settings | Must equal the unique web hostname |
 | `AzureAd` (tenant, client, audience/scope) | `FamilyRecipes.Api/appsettings.json` | API token validation (CIAM tenant) |
 | SPA redirect URIs | Entra app **FamilyRecipes.Web** in the CIAM tenant | Production unique web URL (trailing `/`) and localhost |
 | Web start command `node server.js`, `HOSTNAME`, `SCM_DO_BUILD_DURING_DEPLOYMENT=false` | Web App Service settings | Standalone Node; Kudu must not rebuild |
 
 Local development is a different process and a different config load: API user secrets → local SQL; web `.env` → `localhost`. Same repository, not the same connection string or origin.
+
+Recipe images run against Azurite locally: `docker compose up` starts it next to SQL Server, `appsettings.Development.json` sets `RecipeImages__ConnectionString=UseDevelopmentStorage=true`, and the API creates the `recipe-images` container on start in Development only. Integration tests and the E2E host start their own Azurite with Testcontainers. Set exactly one of `RecipeImages__BlobServiceUri` and `RecipeImages__ConnectionString`; the API refuses to start otherwise.
 
 ## Agent contract
 
@@ -115,6 +131,8 @@ Do not:
 - Provision, rename, or delete Azure resources from an agent session unless a human explicitly asks.
 - Treat Website Contributor (or any Azure IAM role) as database access.
 - Put SQL passwords in config; the server is Entra-only.
+- Turn on shared key access or anonymous blob access on `stfamilyrecipesnelefelt`, or put storage keys or long-lived SAS tokens in config.
+- Grant the API identity storage roles broader than `recipe-images` (data) and the account (delegator).
 - Run `efbundle` from `rollback.yml`.
 - Set `E2E_BUILD` anywhere except `playwright.config.ts`, or remove the `e2e-fake-auth` check from `package`.
 - Smoke-test against `*.azurewebsites.net` instead of the unique regional hostname.
