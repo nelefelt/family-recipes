@@ -10,5 +10,16 @@ services:
     volumes:
       - sqlserver_data:/var/opt/mssql
 
+  # Local Blob Storage for recipe images. The API creates the container on start in Development.
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:3.38.0
+    container_name: family-recipes-azurite
+    command: azurite-blob --blobHost 0.0.0.0 --location /data
+    ports:
+      - "10000:10000"
+    volumes:
+      - azurite_data:/data
+
 volumes:
   sqlserver_data:
+  azurite_data:

@@ -10,7 +10,8 @@ public interface IRecipeRepository
     Task<Recipe?> GetByIdempotencyKeyAsync(int ownerId, Guid idempotencyKey, CancellationToken cancellationToken);
     Task AddAsync(Recipe recipe, CancellationToken cancellationToken);
     void Detach(Recipe recipe);
-    Task<int> DeleteOwnedAsync(int id, int ownerId, CancellationToken cancellationToken);
+    // Null when no recipe with this id and owner was deleted.
+    Task<DeletedRecipe?> DeleteOwnedAsync(int id, int ownerId, CancellationToken cancellationToken);
     void PrepareConcurrencyCheck(Recipe recipe, byte[] expectedVersion);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

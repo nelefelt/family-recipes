@@ -17,4 +17,7 @@ public class Recipe
     public Guid? IdempotencyKey { get; set; }
 
     public byte[]? IdempotencyRequestHash { get; set; }
+
+    // Name of the recipe image in Blob Storage, or null without an image. Never a URL or a SAS token (ADR 0001).
+    public string? ImageBlobName { get; set; }
 }

@@ -11,12 +11,13 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace FamilyRecipes.Api.E2EHost;
 
-// The real API with two replacements: the temporary database, and TestAuthHandler instead of Entra.
-internal sealed class E2EApiFactory(string connectionString) : WebApplicationFactory<Program>
+// The real API with three replacements: the temporary database, Azurite for images, and TestAuthHandler instead of Entra.
+internal sealed class E2EApiFactory(string connectionString, string storageConnectionString) : WebApplicationFactory<Program>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
+        builder.UseSetting("RecipeImages:ConnectionString", storageConnectionString);
 
         builder.ConfigureTestServices(services =>
         {

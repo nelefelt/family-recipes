@@ -62,12 +62,16 @@ public class RecipeRepository(AppDbContext dbContext) : IRecipeRepository
     }
 
     // One DELETE statement with no prior read, so nothing can change in between. The database's
-    // ON DELETE CASCADE removes the ingredients.
-    public Task<int> DeleteOwnedAsync(int id, int ownerId, CancellationToken cancellationToken)
+    // ON DELETE CASCADE removes the ingredients. OUTPUT returns the image name of the row that was actually
+    // deleted, not of an earlier read (ADR 0004).
+    public async Task<DeletedRecipe?> DeleteOwnedAsync(int id, int ownerId, CancellationToken cancellationToken)
     {
-        return dbContext.Recipes
-            .Where(recipe => recipe.Id == id && recipe.CreatedByUserId == ownerId)
-            .ExecuteDeleteAsync(cancellationToken);
+        var deleted = await dbContext.Database
+            .SqlQuery<DeletedRecipe>(
+                $"DELETE FROM [Recipes] OUTPUT DELETED.[ImageBlobName] WHERE [Id] = {id} AND [CreatedByUserId] = {ownerId}")
+            .ToListAsync(cancellationToken);
+
+        return deleted.SingleOrDefault();
     }
 
     public void PrepareConcurrencyCheck(Recipe recipe, byte[] expectedVersion)

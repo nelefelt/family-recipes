@@ -28,6 +28,10 @@ public class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : IExcepti
                 StatusCodes.Status422UnprocessableEntity,
                 "Idempotency key reused",
                 "This Idempotency-Key was already used with different content. Send a new key for a new recipe."),
+            InvalidRecipeImageException => (
+                StatusCodes.Status400BadRequest,
+                "Invalid recipe image",
+                exception.Message),
             CurrentUserIdentityException => (
                 StatusCodes.Status401Unauthorized,
                 "Invalid user identity",
@@ -44,6 +48,7 @@ public class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : IExcepti
             case RecipeForbiddenException:
             case RecipeConflictException:
             case IdempotencyKeyReusedException:
+            case InvalidRecipeImageException:
                 break;
             case CurrentUserIdentityException:
                 logger.LogWarning(exception, "The current user identity is invalid.");

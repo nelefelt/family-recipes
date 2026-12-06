@@ -28,6 +28,7 @@ const createdRecipe: RecipeResponse = {
   updatedAt: "2026-01-01T12:00:00Z",
   version: "AAAAAAAAB9E=",
   ingredients: [{ id: 1, name: "Pasta", amount: null, unit: null }],
+  imageUrl: null,
 };
 
 const fillIngredientAndStep = async (user: UserEvent) => {
