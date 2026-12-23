@@ -1,4 +1,5 @@
 import { Leaf, UtensilsCrossed } from "lucide-react";
+import { RecipePhoto } from "@/features/recipes/components/recipe-photo";
 import type { RecipeResponse } from "@/features/recipes/types/recipe";
 
 interface RecipeCardProps {
@@ -9,8 +10,14 @@ const createdAtFormatter = new Intl.DateTimeFormat("sv-SE", { day: "numeric", mo
 
 export const RecipeCard = ({ recipe }: RecipeCardProps) => (
   <article className="flex h-full flex-col overflow-hidden rounded-3xl bg-card shadow-sm ring-1 ring-border/50 transition-shadow group-hover:shadow-md">
-    <div className="flex aspect-[16/9] items-center justify-center bg-secondary/70">
-      <UtensilsCrossed aria-hidden="true" className="size-8 text-primary/40" />
+    <div className="flex aspect-[16/9] items-center justify-center overflow-hidden bg-secondary/70">
+      <RecipePhoto
+        src={recipe.imageUrl}
+        alt={recipe.title}
+        loading="lazy"
+        className="transition-[opacity,scale] motion-safe:group-hover:scale-[1.02]"
+        fallback={<UtensilsCrossed aria-hidden="true" className="size-8 text-primary/40" />}
+      />
     </div>
     <div className="flex min-w-0 flex-1 flex-col gap-2 p-5">
       <h3

@@ -6,11 +6,16 @@ import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { isRetryableImageError } from "@/features/recipes/api/recipe-image";
 import { RecipeRequestError } from "@/features/recipes/api/recipe-request-error";
+import { ImageSaveFailedActions } from "@/features/recipes/components/image-save-failed-actions";
 import { RecipeForm } from "@/features/recipes/components/recipe-form";
 import { RecipeFormPageHeader, SaveRecipeButton } from "@/features/recipes/components/recipe-form-page-header";
+import { RecipeImageField } from "@/features/recipes/components/recipe-image-field";
 import { useRecipe } from "@/features/recipes/hooks/use-recipe";
+import { useRecipeImageSelection } from "@/features/recipes/hooks/use-recipe-image-selection";
 import { useReloadRecipe } from "@/features/recipes/hooks/use-reload-recipe";
+import { useSaveRecipeImage } from "@/features/recipes/hooks/use-save-recipe-image";
 import { useUpdateRecipe } from "@/features/recipes/hooks/use-update-recipe";
 import { toRecipeFormValues } from "@/features/recipes/mappers/to-recipe-form-values";
 import { toUpdateRecipeRequest } from "@/features/recipes/mappers/to-recipe-request";
@@ -135,19 +140,55 @@ const EditRecipeFormContent = ({ initialRecipe }: EditRecipeFormContentProps) =>
   const [baseRecipe, setBaseRecipe] = useState(initialRecipe);
   const updateRecipe = useUpdateRecipe(baseRecipe.id);
   const reloadRecipe = useReloadRecipe(baseRecipe.id);
+  const saveImageMutation = useSaveRecipeImage();
+  // Outside the keyed form below, so a reload after a conflict keeps the chosen photo.
+  const imageSelection = useRecipeImageSelection(baseRecipe.imageUrl);
+  // Set once the text is saved and only the image change is left. The form is then locked.
+  const [savedRecipe, setSavedRecipe] = useState<RecipeResponse | null>(null);
+  // Kept across a retry, so the message and the actions stay while the retry runs.
+  const [imageError, setImageError] = useState<Error | null>(null);
   const hasConflict = updateRecipe.error instanceof RecipeRequestError && updateRecipe.error.status === 409;
+
+  const finish = (recipe: RecipeResponse, imageSkipped = false) => {
+    toast.success("Receptet har uppdaterats", {
+      description: imageSkipped
+        ? `"${truncateText(recipe.title, toastTitleMaxLength)}" har sparats, men bilden ändrades inte.`
+        : `"${truncateText(recipe.title, toastTitleMaxLength)}" har sparats.`,
+    });
+    router.replace(`/recipes/${recipe.id}`);
+  };
+
+  const saveImage = (recipe: RecipeResponse) => {
+    const { change } = imageSelection;
+
+    if (change.kind === "unchanged") {
+      return;
+    }
+
+    saveImageMutation.mutate(
+      { recipeId: recipe.id, version: recipe.version, change },
+      { onSuccess: (recipeWithImage) => finish(recipeWithImage), onError: setImageError },
+    );
+  };
 
   const handleSubmit = (values: RecipeFormValues) => {
     reloadRecipe.reset();
     updateRecipe.mutate(toUpdateRecipeRequest(values, baseRecipe.version), {
       onSuccess: (updatedRecipe) => {
-        toast.success("Receptet har uppdaterats", {
-          description: `"${truncateText(updatedRecipe.title, toastTitleMaxLength)}" har sparats.`,
-        });
-        router.replace(`/recipes/${baseRecipe.id}`);
+        // Text first, then the image with the version the save returned (ADR 0001).
+        if (imageSelection.change.kind !== "unchanged") {
+          setSavedRecipe(updatedRecipe);
+          saveImage(updatedRecipe);
+          return;
+        }
+
+        finish(updatedRecipe);
       },
     });
   };
+
+  const imageFailed = savedRecipe !== null && imageError !== null;
+  const isSaving = updateRecipe.isPending || saveImageMutation.isPending;
 
   // Replaces the user's unsaved changes, so it only runs when the user asks for it.
   const handleReloadLatestVersion = () => {
@@ -165,9 +206,9 @@ const EditRecipeFormContent = ({ initialRecipe }: EditRecipeFormContentProps) =>
       action={
         <SaveRecipeButton
           formId={formId}
-          isPending={updateRecipe.isPending}
+          isPending={isSaving}
           // A save during a reload would send the old version, and the reload would then reset the save.
-          disabled={reloadRecipe.isPending}
+          disabled={reloadRecipe.isPending || savedRecipe !== null}
         />
       }
     >
@@ -175,9 +216,24 @@ const EditRecipeFormContent = ({ initialRecipe }: EditRecipeFormContentProps) =>
         key={baseRecipe.version}
         id={formId}
         defaultValues={toRecipeFormValues(baseRecipe)}
-        errorMessage={reloadRecipe.isError ? reloadFailedMessage : updateRecipe.error?.message}
+        disabled={savedRecipe !== null}
+        imageField={<RecipeImageField selection={imageSelection} disabled={isSaving || savedRecipe !== null} />}
+        errorMessage={
+          imageFailed
+            ? `Ändringarna är sparade, men bilden kunde inte sparas. ${imageError.message}`
+            : reloadRecipe.isError
+              ? reloadFailedMessage
+              : updateRecipe.error?.message
+        }
         errorAction={
-          hasConflict ? (
+          imageFailed ? (
+            <ImageSaveFailedActions
+              canRetry={isRetryableImageError(imageError)}
+              isRetrying={saveImageMutation.isPending}
+              onRetry={() => saveImage(savedRecipe)}
+              onSkip={() => finish(savedRecipe, true)}
+            />
+          ) : hasConflict ? (
             <Button
               type="button"
               variant="outline"
