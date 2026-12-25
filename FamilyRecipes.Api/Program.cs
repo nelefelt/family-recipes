@@ -8,6 +8,7 @@ using FamilyRecipes.Api.Logging;
 using FamilyRecipes.Api.Repositories;
 using FamilyRecipes.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.Identity.Web;
@@ -45,8 +46,12 @@ try
     builder.Services.AddExceptionHandler<ApiExceptionHandler>();
     builder.Services.AddProblemDetails();
 
+    // Azure SQL serverless pauses when idle and answers "not available" for up to a minute while it resumes.
+    // Retrying waits that out instead of failing the first request with a 500.
     builder.Services.AddDbContext<AppDbContext>(options =>
-        options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+        options.UseSqlServer(
+            builder.Configuration.GetConnectionString("DefaultConnection"),
+            sqlOptions => sqlOptions.EnableRetryOnFailure()));
 
     builder.Services.AddScoped<IRecipeRepository, RecipeRepository>();
     builder.Services.AddScoped<IUserRepository, UserRepository>();
@@ -93,7 +98,8 @@ try
             builder.Configuration.GetSection("AzureAd"));
 
     builder.Services.AddAuthorization();
-    builder.Services.AddHealthChecks();
+    builder.Services.AddHealthChecks()
+        .AddDbContextCheck<AppDbContext>(tags: [ReadinessTag]);
 
     var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
     builder.Services.AddCors(options =>
@@ -138,7 +144,12 @@ try
     app.UseAuthorization();
 
     app.MapControllers();
-    app.MapHealthChecks("/health").AllowAnonymous();
+    // Liveness: the API answers. It does not touch the database, so the deploy smoke test never wakes it.
+    app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
+
+    // Readiness: the database answers. The web app calls it on page load to wake the database during sign-in.
+    app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains(ReadinessTag) })
+        .AllowAnonymous();
 
     app.Run();
 }
@@ -152,4 +163,7 @@ finally
     await Log.CloseAndFlushAsync();
 }
 
-public partial class Program;
+public partial class Program
+{
+    private const string ReadinessTag = "ready";
+}

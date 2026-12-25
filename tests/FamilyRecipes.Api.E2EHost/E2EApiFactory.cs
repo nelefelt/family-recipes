@@ -23,7 +23,9 @@ internal sealed class E2EApiFactory(string connectionString, string storageConne
         {
             services.RemoveAll<DbContextOptions<AppDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
-            services.AddDbContext<AppDbContext>(options => options.UseSqlServer(connectionString));
+            // Same retry policy as Program.cs, so the tests run with the execution strategy production uses.
+            services.AddDbContext<AppDbContext>(options =>
+                options.UseSqlServer(connectionString, sqlOptions => sqlOptions.EnableRetryOnFailure()));
 
             services
                 .AddAuthentication(options =>

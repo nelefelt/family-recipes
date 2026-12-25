@@ -39,6 +39,8 @@ Region: Sweden Central. Resource group: `rg-family-recipes`. Infra is portal-man
 
 Public URLs are the App Service **unique** hostnames (`*.swedencentral-01.azurewebsites.net`), stored in GitHub `AZURE_API_BASE_URL` and `AZURE_WEB_BASE_URL`. Do not use `https://{app}.azurewebsites.net`; DNS will fail.
 
+The database is serverless on the free offer (`GP_S_Gen5_2`, auto-pause after 60 minutes, `freeLimitExhaustionBehavior: AutoPause`), and the API has Always On off. After an idle hour the first request waits for both to wake, which can take up to a minute. The API retries transient SQL errors (`EnableRetryOnFailure`) rather than returning 500, and the web app calls `GET /health/ready` on page load so the database wakes while the user signs in. Do not add a keep-alive ping: a database that never pauses uses the monthly free vCore seconds in 2–3 days, and then stays paused for the rest of the month. `/health` checks only that the API answers. `/health/ready` also checks the database, and is anonymous so the sign-in page can call it.
+
 SQL is Entra-only. There is no SQL username/password. The API never opens a SQL firewall rule; only the GitHub runner does, for the duration of `efbundle`.
 
 Blob Storage is Entra-only too. Settings on `stfamilyrecipesnelefelt`:
