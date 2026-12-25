@@ -60,7 +60,7 @@ public sealed class AuthorizationTests(FamilyRecipesApiFactory factory) : Integr
     public async Task PutCurrentUser_WithoutEmailClaim_ReturnsForbidden()
     {
         var client = Factory.CreateAuthenticatedClient("user-a", "User A");
-        client.DefaultRequestHeaders.Add(TestAuthHandler.EmailHeader, "");
+        client.DefaultRequestHeaders.Add(TestAuthHandler.EmailHeader, TestAuthHandler.NoEmail);
 
         var response = await client.PutAsync("/api/users/me", null, TestContext.Current.CancellationToken);
 

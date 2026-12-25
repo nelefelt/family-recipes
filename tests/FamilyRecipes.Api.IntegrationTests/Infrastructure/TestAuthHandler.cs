@@ -17,6 +17,9 @@ public sealed class TestAuthHandler : AuthenticationHandler<AuthenticationScheme
     public const string ScopeHeader = "X-Test-Scope";
     public const string EmailHeader = "X-Test-User-Email";
 
+    // Send as the email header to leave the email claim out. HttpClient drops headers with an empty value.
+    public const string NoEmail = "none";
+
     // The email a test user signs in with, unless the email header says otherwise.
     public static string EmailFor(string userId) => $"{userId}@family.test";
 
@@ -42,12 +45,12 @@ public sealed class TestAuthHandler : AuthenticationHandler<AuthenticationScheme
             new("name", Request.Headers[UserNameHeader].ToString())
         };
 
-        // The email defaults to EmailFor(userId). An empty email header leaves the claim out.
+        // The email defaults to EmailFor(userId). The email header NoEmail leaves the claim out.
         var email = Request.Headers.TryGetValue(EmailHeader, out var emailHeader)
             ? emailHeader.ToString()
             : EmailFor(userId.ToString());
 
-        if (!string.IsNullOrWhiteSpace(email))
+        if (!string.IsNullOrWhiteSpace(email) && email != NoEmail)
         {
             claims.Add(new Claim("email", email));
         }
