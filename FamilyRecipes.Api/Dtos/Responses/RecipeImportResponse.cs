@@ -1,0 +1,27 @@
+namespace FamilyRecipes.Api.DTOs.Responses;
+
+// A filled-in recipe form. Nothing is saved: the family member reviews it and saves it as a new recipe.
+public class RecipeImportResponse
+{
+    // Empty when the source has no title.
+    public required string Title { get; set; }
+
+    // Only when the source has a description.
+    public required string? Description { get; set; }
+
+    // In the source's order. Amount and unit are null when the source has none or they could not be read.
+    public required IReadOnlyList<RecipeImportIngredientResponse> Ingredients { get; set; }
+
+    // One step per line, the same format as RecipeResponse.instructions.
+    public required string Instructions { get; set; }
+
+    // In Swedish, for the family member: what to check before saving.
+    public required IReadOnlyList<string> Warnings { get; set; }
+}
+
+public class RecipeImportIngredientResponse
+{
+    public required string Name { get; set; }
+    public required decimal? Amount { get; set; }
+    public required string? Unit { get; set; }
+}

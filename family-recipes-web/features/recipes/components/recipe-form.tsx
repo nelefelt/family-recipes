@@ -19,11 +19,15 @@ type RecipeFormProps = {
   defaultValues: RecipeFormValues;
   errorMessage?: string;
   errorAction?: ReactNode;
+  // Rendered first, above the image. Recipe import uses it on the new-recipe form.
+  intro?: ReactNode;
   // Rendered first. Its state lives with the caller, so it survives when the form is remounted.
   imageField?: ReactNode;
   // Locks every field, for example once the recipe is saved but its image is not.
   disabled?: boolean;
   onSubmit: (values: RecipeFormValues) => void;
+  // Told when the user changes the form from its default values, or back.
+  onDirtyChange?: (isDirty: boolean) => void;
 };
 
 export const RecipeForm = ({
@@ -31,16 +35,18 @@ export const RecipeForm = ({
   defaultValues,
   errorMessage,
   errorAction,
+  intro,
   imageField,
   disabled = false,
   onSubmit,
+  onDirtyChange,
 }: RecipeFormProps) => {
   const errorRef = useRef<HTMLDivElement>(null);
   const {
     register,
     control,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<RecipeFormValues>({
     resolver: zodResolver(recipeFormSchema),
     mode: "onBlur",
@@ -53,6 +59,10 @@ export const RecipeForm = ({
   });
 
   const canRemoveIngredient = fields.length > 1;
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
 
   // Saving starts from the header, so a user far down the form would not see an error at the top.
   useEffect(() => {
@@ -78,6 +88,7 @@ export const RecipeForm = ({
       ) : null}
 
       <fieldset disabled={disabled} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
+        {intro}
         {imageField}
 
         <section className="flex flex-col gap-4 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-border/50 sm:p-6">
