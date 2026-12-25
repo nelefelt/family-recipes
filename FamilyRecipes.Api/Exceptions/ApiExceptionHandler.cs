@@ -1,3 +1,4 @@
+using FamilyRecipes.Api.RecipeImport;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
@@ -32,6 +33,22 @@ public class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : IExcepti
                 StatusCodes.Status400BadRequest,
                 "Invalid recipe image",
                 exception.Message),
+            RecipeImportException { Failure: RecipeImportFailure.NoRecipeFound } => (
+                StatusCodes.Status422UnprocessableEntity,
+                "No recipe found",
+                exception.Message),
+            RecipeImportException { Failure: RecipeImportFailure.PageUnreachable } => (
+                StatusCodes.Status422UnprocessableEntity,
+                "Recipe page unreachable",
+                exception.Message),
+            RecipeImportException { Failure: RecipeImportFailure.TimedOut } => (
+                StatusCodes.Status504GatewayTimeout,
+                "Recipe import timed out",
+                exception.Message),
+            RecipeImportException => (
+                StatusCodes.Status503ServiceUnavailable,
+                "Recipe import unavailable",
+                exception.Message),
             CurrentUserIdentityException => (
                 StatusCodes.Status401Unauthorized,
                 "Invalid user identity",
@@ -49,6 +66,8 @@ public class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : IExcepti
             case RecipeConflictException:
             case IdempotencyKeyReusedException:
             case InvalidRecipeImageException:
+            // ClaudeRecipeReader has already logged why.
+            case RecipeImportException:
                 break;
             case CurrentUserIdentityException:
                 logger.LogWarning(exception, "The current user identity is invalid.");

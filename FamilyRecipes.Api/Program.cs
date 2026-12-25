@@ -5,6 +5,7 @@ using FamilyRecipes.Api.Data;
 using FamilyRecipes.Api.Exceptions;
 using FamilyRecipes.Api.Images;
 using FamilyRecipes.Api.Logging;
+using FamilyRecipes.Api.RecipeImport;
 using FamilyRecipes.Api.Repositories;
 using FamilyRecipes.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -86,6 +87,19 @@ try
     });
     builder.Services.AddSingleton<IRecipeImageStore, BlobRecipeImageStore>();
     builder.Services.AddSingleton<IRecipeImageProcessor, RecipeImageProcessor>();
+
+    // Recipe import (ADR 0005). The API key is optional at start: without it, imports answer 503.
+    var recipeImportOptions = builder.Services.AddOptions<RecipeImportOptions>()
+        .Bind(builder.Configuration.GetSection(RecipeImportOptions.SectionName))
+        .ValidateDataAnnotations();
+
+    if (!isOpenApiBuild)
+    {
+        recipeImportOptions.ValidateOnStart();
+    }
+
+    builder.Services.AddSingleton<IRecipeReader, ClaudeRecipeReader>();
+    builder.Services.AddScoped<IRecipeImportService, RecipeImportService>();
 
     builder.Services.AddHttpContextAccessor();
 
