@@ -18,6 +18,9 @@ internal sealed class E2EApiFactory(string connectionString, string storageConne
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("RecipeImages:ConnectionString", storageConnectionString);
+        // The users in family-recipes-web/e2e/support/test-users.ts.
+        builder.UseSetting("Access:AllowedEmails:0", TestAuthHandler.EmailFor("e2e-user-anna"));
+        builder.UseSetting("Access:AllowedEmails:1", TestAuthHandler.EmailFor("e2e-user-bertil"));
 
         builder.ConfigureTestServices(services =>
         {

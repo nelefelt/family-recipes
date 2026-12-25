@@ -8,6 +8,7 @@ using FamilyRecipes.Api.Logging;
 using FamilyRecipes.Api.Repositories;
 using FamilyRecipes.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -97,7 +98,25 @@ try
         .AddMicrosoftIdentityWebApi(
             builder.Configuration.GetSection("AzureAd"));
 
-    builder.Services.AddAuthorization();
+    var familyAccessOptions = builder.Services.AddOptions<FamilyAccessOptions>()
+        .Bind(builder.Configuration.GetSection(FamilyAccessOptions.SectionName))
+        .Validate(
+            options => options.HasAllowedEmails(),
+            "Set at least one address in Access:AllowedEmails.");
+
+    if (!isOpenApiBuild)
+    {
+        familyAccessOptions.ValidateOnStart();
+    }
+
+    builder.Services.AddSingleton<IAuthorizationHandler, FamilyMemberHandler>();
+
+    // [Authorize] uses the default policy: signed in, and on the family allowlist.
+    builder.Services.AddAuthorizationBuilder()
+        .SetDefaultPolicy(new AuthorizationPolicyBuilder()
+            .RequireAuthenticatedUser()
+            .AddRequirements(new FamilyMemberRequirement())
+            .Build());
     builder.Services.AddHealthChecks()
         .AddDbContextCheck<AppDbContext>(tags: [ReadinessTag]);
 
