@@ -98,6 +98,8 @@ public sealed class FamilyRecipesApiFactory : WebApplicationFactory<Program>, IA
         builder.UseEnvironment("Testing");
         builder.UseSetting("RecipeImages:ConnectionString", _storage.GetConnectionString());
         builder.UseSetting("RecipeImages:ContainerName", ImageContainerName);
+        builder.UseSetting("Access:AllowedEmails:0", TestAuthHandler.EmailFor("user-a"));
+        builder.UseSetting("Access:AllowedEmails:1", TestAuthHandler.EmailFor("user-b"));
 
         builder.ConfigureTestServices(services =>
         {

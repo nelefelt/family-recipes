@@ -32,6 +32,54 @@ public sealed class AuthorizationTests(FamilyRecipesApiFactory factory) : Integr
         await AssertRecipeUnchangedAsync(recipe.Id, owner.Id);
     }
 
+    [Fact]
+    public async Task PutCurrentUser_WithEmailNotOnAllowlist_ReturnsForbiddenAndCreatesNoUser()
+    {
+        var client = Factory.CreateAuthenticatedClient("stranger", "Stranger");
+
+        var response = await client.PutAsync("/api/users/me", null, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Empty(await GetUsersAsync());
+    }
+
+    [Fact]
+    public async Task GetRecipes_WithEmailNotOnAllowlist_ReturnsForbidden()
+    {
+        var owner = await SeedUserAsync("user-a", "User A");
+        var recipe = await SeedRecipeAsync(owner.Id, "Flour", "Sugar");
+        var client = Factory.CreateAuthenticatedClient("stranger", "Stranger");
+
+        var response = await client.GetAsync("/api/recipes", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        await AssertRecipeUnchangedAsync(recipe.Id, owner.Id);
+    }
+
+    [Fact]
+    public async Task PutCurrentUser_WithoutEmailClaim_ReturnsForbidden()
+    {
+        var client = Factory.CreateAuthenticatedClient("user-a", "User A");
+        client.DefaultRequestHeaders.Add(TestAuthHandler.EmailHeader, "");
+
+        var response = await client.PutAsync("/api/users/me", null, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Empty(await GetUsersAsync());
+    }
+
+    [Fact]
+    public async Task PutCurrentUser_WithAllowedEmailInOtherCase_ReturnsOk()
+    {
+        var client = Factory.CreateAuthenticatedClient("user-a", "User A");
+        client.DefaultRequestHeaders.Add(TestAuthHandler.EmailHeader, " USER-A@Family.Test ");
+
+        var response = await client.PutAsync("/api/users/me", null, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+
     private async Task AssertRecipeUnchangedAsync(int recipeId, int ownerId)
     {
         var storedRecipe = await FindRecipeAsync(recipeId);

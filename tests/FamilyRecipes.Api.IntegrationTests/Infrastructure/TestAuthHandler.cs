@@ -6,7 +6,7 @@ using Microsoft.Extensions.Options;
 
 namespace FamilyRecipes.Api.IntegrationTests.Infrastructure;
 
-// Replaces Entra in tests. Headers become the same claims the API reads: oid, tid, name, and scp.
+// Replaces Entra in tests. Headers become the same claims the API reads: oid, tid, name, email and scp.
 // A missing user id leaves the request unauthenticated (401). A missing scope header adds no scp claim (403).
 public sealed class TestAuthHandler : AuthenticationHandler<AuthenticationSchemeOptions>
 {
@@ -15,6 +15,10 @@ public sealed class TestAuthHandler : AuthenticationHandler<AuthenticationScheme
     public const string UserIdHeader = "X-Test-User-Id";
     public const string UserNameHeader = "X-Test-User-Name";
     public const string ScopeHeader = "X-Test-Scope";
+    public const string EmailHeader = "X-Test-User-Email";
+
+    // The email a test user signs in with, unless the email header says otherwise.
+    public static string EmailFor(string userId) => $"{userId}@family.test";
 
     public TestAuthHandler(
         IOptionsMonitor<AuthenticationSchemeOptions> options,
@@ -37,6 +41,16 @@ public sealed class TestAuthHandler : AuthenticationHandler<AuthenticationScheme
             new("tid", TenantId),
             new("name", Request.Headers[UserNameHeader].ToString())
         };
+
+        // The email defaults to EmailFor(userId). An empty email header leaves the claim out.
+        var email = Request.Headers.TryGetValue(EmailHeader, out var emailHeader)
+            ? emailHeader.ToString()
+            : EmailFor(userId.ToString());
+
+        if (!string.IsNullOrWhiteSpace(email))
+        {
+            claims.Add(new Claim("email", email));
+        }
 
         if (Request.Headers.TryGetValue(ScopeHeader, out var scope) && !string.IsNullOrWhiteSpace(scope))
         {

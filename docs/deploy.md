@@ -107,11 +107,13 @@ Next.js `NEXT_PUBLIC_*` is compiled into the web artifact during `package`. Chan
 | `ConnectionStrings__DefaultConnection` | API App Service settings | Runtime SQL (`Active Directory Default`) |
 | `RecipeImages__BlobServiceUri` = `https://stfamilyrecipesnelefelt.blob.core.windows.net/`, `RecipeImages__ContainerName` = `recipe-images` | API App Service settings | Recipe image storage, through the API's managed identity. No secret. |
 | `Cors__AllowedOrigins__0` | API App Service settings | Must equal the unique web hostname |
+| `Access__AllowedEmails__0`, `__1`, ... | API App Service settings | Family allowlist. One email per setting, matched case-insensitively against the token's `email` claim. Anyone else gets 403. The API refuses to start with an empty list. Not in the repo: personal data. |
+| `email` optional claim in the **access token** | The API's Entra app (`AzureAd:ClientId`) in the CIAM tenant, Token configuration | The allowlist check. Without it every user gets 403. |
 | `AzureAd` (tenant, client, audience/scope) | `FamilyRecipes.Api/appsettings.json` | API token validation (CIAM tenant) |
 | SPA redirect URIs | Entra app **FamilyRecipes.Web** in the CIAM tenant | Production unique web URL (trailing `/`) and localhost |
 | Web start command `node server.js`, `HOSTNAME`, `SCM_DO_BUILD_DURING_DEPLOYMENT=false` | Web App Service settings | Standalone Node; Kudu must not rebuild |
 
-Local development is a different process and a different config load: API user secrets → local SQL; web `.env` → `localhost`. Same repository, not the same connection string or origin.
+Local development is a different process and a different config load: API user secrets → local SQL; web `.env` → `localhost`. Same repository, not the same connection string or origin. The allowlist goes in user secrets too: `dotnet user-secrets set "Access:AllowedEmails:0" "<your sign-in email>" --project FamilyRecipes.Api`. Tests and the E2E host set their own `@family.test` addresses.
 
 Recipe images run against Azurite locally: `docker compose up` starts it next to SQL Server, `appsettings.Development.json` sets `RecipeImages__ConnectionString=UseDevelopmentStorage=true`, and the API creates the `recipe-images` container on start in Development only. Integration tests and the E2E host start their own Azurite with Testcontainers. Set exactly one of `RecipeImages__BlobServiceUri` and `RecipeImages__ConnectionString`; the API refuses to start otherwise.
 
