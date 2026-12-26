@@ -27,12 +27,14 @@ test("lets another user read a recipe but not manage it", async ({ page, browser
 
   await bertilPage.goto(`/recipes/${recipe.id}`);
   await expect(bertilPage.getByRole("heading", { level: 1, name: title })).toBeVisible();
-  await expect(bertilPage.getByRole("button", { name: "Hantera recept" })).toBeHidden();
+  await expect(bertilPage.getByRole("link", { name: "Redigera" })).toBeHidden();
+  await expect(bertilPage.getByRole("button", { name: "Radera recept" })).toBeHidden();
   await bertilContext.close();
 
   // Counter-check: the owner sees the menu. Without this, the hidden check above would also pass
   // if the menu were renamed or removed.
   await page.goto(`/recipes/${recipe.id}`);
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Hantera recept" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Redigera" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Radera recept" })).toBeVisible();
 });

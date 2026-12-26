@@ -1,5 +1,6 @@
 import { Leaf, ListOrdered } from "lucide-react";
 import { RecipePhoto } from "@/features/recipes/components/recipe-photo";
+import { formatStoredIngredient } from "@/features/recipes/mappers/to-recipe-form-values";
 import type { RecipeResponse } from "@/features/recipes/types/recipe";
 
 interface RecipeViewProps {
@@ -7,7 +8,6 @@ interface RecipeViewProps {
 }
 
 const createdAtFormatter = new Intl.DateTimeFormat("sv-SE", { day: "numeric", month: "short", year: "numeric" });
-const amountFormatter = new Intl.NumberFormat("sv-SE", { maximumFractionDigits: 2 });
 
 export const RecipeView = ({ recipe }: RecipeViewProps) => {
   const steps = getInstructionSteps(recipe.instructions);
@@ -17,7 +17,7 @@ export const RecipeView = ({ recipe }: RecipeViewProps) => {
       {recipe.imageUrl ? (
         // The photo leads the page, so it loads right away. The height cap keeps the title in view on a
         // phone, and the box hides itself if the image fails to load.
-        <div className="aspect-[4/3] max-h-[min(56svh,30rem)] w-full not-has-[img]:hidden overflow-hidden rounded-3xl bg-secondary/70 shadow-sm ring-1 ring-border/50 sm:aspect-[16/9]">
+        <div className="aspect-[4/3] max-h-[min(56svh,30rem)] w-full not-has-[img]:hidden overflow-hidden rounded-3xl bg-surface shadow-sm ring-1 ring-border/50 sm:aspect-[16/9]">
           <RecipePhoto src={recipe.imageUrl} alt={recipe.title} loading="eager" fallback={null} />
         </div>
       ) : null}
@@ -26,7 +26,7 @@ export const RecipeView = ({ recipe }: RecipeViewProps) => {
           {recipe.title}
         </h1>
         {recipe.description ? (
-          <p className="text-[17px] leading-relaxed wrap-anywhere text-foreground/80">{recipe.description}</p>
+          <p className="text-base leading-relaxed wrap-anywhere text-foreground/80">{recipe.description}</p>
         ) : null}
         <p className="flex items-center gap-2 text-sm font-medium text-foreground/70">
           <span
@@ -43,7 +43,7 @@ export const RecipeView = ({ recipe }: RecipeViewProps) => {
 
       <section className="flex flex-col gap-4 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-border/50 sm:p-6">
         <div className="flex items-center gap-2.5 border-b border-border/60 pb-4">
-          <div className="flex size-9 items-center justify-center rounded-xl bg-secondary/70 text-primary">
+          <div className="flex size-9 items-center justify-center rounded-xl bg-secondary text-primary">
             <Leaf aria-hidden="true" className="size-[18px]" />
           </div>
           <h2 className="text-base font-bold text-foreground">Ingredienser</h2>
@@ -52,12 +52,11 @@ export const RecipeView = ({ recipe }: RecipeViewProps) => {
           {recipe.ingredients.map((ingredient) => (
             <li
               key={ingredient.id}
-              className="flex items-baseline justify-between gap-4 border-b border-border/60 py-3 text-sm last:border-b-0"
+              // One line, as written in the recipe form: amount, unit and name. 16px, readable at arm's length
+              // on the kitchen counter. A long ingredient wraps.
+              className="border-b border-border/60 py-3 text-base leading-6 wrap-anywhere text-foreground last:border-b-0"
             >
-              <span className="min-w-0 wrap-anywhere text-foreground">{ingredient.name}</span>
-              <span className="max-w-[45%] text-right wrap-anywhere text-muted-foreground">
-                {formatQuantity(ingredient.amount, ingredient.unit)}
-              </span>
+              {formatStoredIngredient(ingredient)}
             </li>
           ))}
         </ul>
@@ -65,18 +64,18 @@ export const RecipeView = ({ recipe }: RecipeViewProps) => {
 
       <section className="flex flex-col gap-4 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-border/50 sm:p-6">
         <div className="flex items-center gap-2.5 border-b border-border/60 pb-4">
-          <div className="flex size-9 items-center justify-center rounded-xl bg-secondary/70 text-primary">
+          <div className="flex size-9 items-center justify-center rounded-xl bg-secondary text-primary">
             <ListOrdered aria-hidden="true" className="size-[18px]" />
           </div>
           <h2 className="text-base font-bold text-foreground">Gör så här</h2>
         </div>
         <ol className="flex flex-col gap-5 pt-1">
           {steps.map((step, index) => (
-            <li key={index} className="flex gap-3.5 text-sm leading-relaxed">
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-primary">
+            <li key={index} className="flex gap-3.5 text-base leading-relaxed">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-semibold text-primary">
                 {index + 1}
               </span>
-              <p className="min-w-0 pt-1 wrap-anywhere text-foreground">{step}</p>
+              <p className="min-w-0 pt-0.5 wrap-anywhere text-foreground">{step}</p>
             </li>
           ))}
         </ol>
@@ -84,13 +83,6 @@ export const RecipeView = ({ recipe }: RecipeViewProps) => {
     </article>
   );
 };
-
-function formatQuantity(amount: number | null, unit: string | null): string {
-  const formattedAmount = amount === null ? null : amountFormatter.format(amount);
-  const parts = [formattedAmount, unit].filter((part) => part !== null && part !== "");
-
-  return parts.length > 0 ? parts.join(" ") : "–";
-}
 
 function getInstructionSteps(instructions: string): string[] {
   const steps = instructions

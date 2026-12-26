@@ -31,13 +31,13 @@ test("adds a photo to a new recipe, shows it on the card and the recipe, and rem
   const photo = await createPhoto(page);
 
   await page.getByLabel("Titel", { exact: true }).fill(title);
-  await page.getByLabel("Ingrediens", { exact: true }).fill("Pasta");
+  await page.getByLabel("Ingrediens 1", { exact: true }).fill("Pasta");
   await page.getByLabel("Steg 1", { exact: true }).fill("Koka pastan");
   await page.locator('input[type="file"]').setInputFiles({ name: "foto.jpg", mimeType: "image/jpeg", buffer: photo });
 
   // The preview is the browser's resized copy, so it is already 1600 px wide before anything is uploaded.
   await expectLoadedImage(page.getByRole("img", { name: "Den nya bilden" }), 1600);
-  await page.getByRole("button", { name: "Spara" }).click();
+  await page.getByRole("button", { name: "Spara", exact: true }).click();
   await expect(page.getByText("Receptet har skapats")).toBeVisible();
 
   // The card loads the stored WebP straight from Blob Storage through its signed link.
@@ -50,7 +50,7 @@ test("adds a photo to a new recipe, shows it on the card and the recipe, and rem
   // Removing only takes effect on save, and the recipe page then has no image.
   await page.goto(`${page.url()}/edit`);
   await page.getByRole("button", { name: "Ta bort bild" }).click();
-  await page.getByRole("button", { name: "Spara" }).click();
+  await page.getByRole("button", { name: "Spara", exact: true }).click();
   await expect(page.getByText("Receptet har uppdaterats")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
   await expect(page.getByRole("img", { name: title })).toHaveCount(0);

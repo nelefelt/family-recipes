@@ -80,11 +80,8 @@ describe("Recipe import on the new-recipe form", () => {
     await waitFor(() => expect(screen.getByLabelText("Titel")).toHaveValue("Pannkakor"));
     expect(sentUrl).toBe("https://example.com/pannkakor");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(screen.getAllByLabelText("Ingrediens").map((input) => (input as HTMLInputElement).value)).toEqual([
-      "Vetemjöl",
-      "Salt, efter smak",
-    ]);
-    expect(screen.getAllByLabelText("Mängd")[0]).toHaveValue("2,5");
+    expect(screen.getByLabelText("Ingrediens 1")).toHaveValue("2,5 dl Vetemjöl");
+    expect(screen.getByLabelText("Ingrediens 2")).toHaveValue("Salt, efter smak");
     expect(screen.getByLabelText("Steg 2")).toHaveValue("Stek i smör.");
     expect(screen.getByRole("heading", { name: "Receptet är importerat" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "1 sak att kontrollera" })).toBeInTheDocument();

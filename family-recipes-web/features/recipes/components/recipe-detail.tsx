@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { RecipeRequestError } from "@/features/recipes/api/recipe-request-error";
-import { RecipeActions } from "@/features/recipes/components/recipe-actions";
+import { DeleteRecipeButton, EditRecipeLink } from "@/features/recipes/components/recipe-actions";
 import { RecipeView } from "@/features/recipes/components/recipe-view";
 import { useRecipe } from "@/features/recipes/hooks/use-recipe";
 import { useCurrentUser } from "@/features/users/hooks/use-current-user";
@@ -48,7 +48,7 @@ export const RecipeDetail = ({ recipeId }: RecipeDetailProps) => {
     content = (
       <div
         role="alert"
-        className="flex flex-col items-start gap-3 rounded-2xl border border-destructive/15 bg-destructive/5 px-4 py-4 text-sm text-destructive"
+        className="flex flex-col items-start gap-3 rounded-2xl border border-destructive/15 bg-destructive-surface px-4 py-4 text-sm text-destructive"
       >
         <p className="flex items-start gap-2.5">
           <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
@@ -66,7 +66,12 @@ export const RecipeDetail = ({ recipeId }: RecipeDetailProps) => {
       </div>
     );
   } else {
-    content = <RecipeView recipe={recipe} />;
+    content = (
+      <>
+        <RecipeView recipe={recipe} />
+        {isOwner ? <DeleteRecipeButton recipeId={recipe.id} recipeTitle={recipe.title} /> : null}
+      </>
+    );
   }
 
   return (
@@ -79,7 +84,7 @@ export const RecipeDetail = ({ recipeId }: RecipeDetailProps) => {
           <ArrowLeft aria-hidden="true" className="size-4" />
           Alla recept
         </Link>
-        {isOwner ? <RecipeActions recipeId={recipe.id} recipeTitle={recipe.title} /> : null}
+        {isOwner ? <EditRecipeLink recipeId={recipe.id} /> : null}
       </div>
       {content}
     </div>

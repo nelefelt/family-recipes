@@ -1,17 +1,39 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CircleAlert, FileText, Leaf, ListOrdered, Plus } from "lucide-react";
-import { useEffect, useRef, type ReactNode } from "react";
-import { Controller, useFieldArray, useForm } from "react-hook-form";
-import { Button } from "@/components/ui/button";
+import { CircleAlert, FileText, Leaf, ListOrdered } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Controller, useForm } from "react-hook-form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { IngredientFormRow } from "@/features/recipes/components/ingredient-form-row";
+import { createIngredientLine, IngredientLinesInput } from "@/features/recipes/components/ingredient-lines-input";
 import { InstructionStepsInput } from "@/features/recipes/components/instruction-steps-input";
-import { createEmptyIngredient } from "@/features/recipes/schemas/recipe-form-default-values";
+import {
+  fieldClassName,
+  fieldFocusClassName,
+  fieldInvalidClassName,
+  fieldSurfaceClassName,
+} from "@/features/recipes/components/field-styles";
+import {
+  formatIngredientLine,
+  toIngredientValues,
+  type IngredientLine,
+  type IngredientValues,
+} from "@/features/recipes/mappers/ingredient-line";
 import { recipeFormSchema, type RecipeFormValues } from "@/features/recipes/schemas/recipe-form-schema";
+
+const isEmptyIngredient = (ingredient: IngredientValues) => formatIngredientLine(ingredient) === "";
+
+// Every saved ingredient opens as one line of text. It keeps the values it came with, so an ingredient the
+// user does not touch is saved exactly as before, even where the line would be read differently.
+const toIngredientLines = (ingredients: IngredientValues[]): IngredientLine[] => {
+  const lines = ingredients
+    .filter((ingredient) => !isEmptyIngredient(ingredient))
+    .map((source) => ({ ...createIngredientLine(formatIngredientLine(source)), source }));
+
+  return lines.length > 0 ? lines : [createIngredientLine()];
+};
 
 type RecipeFormProps = {
   // Lets a submit button outside the form, such as the one in the page header, submit it.
@@ -42,23 +64,44 @@ export const RecipeForm = ({
   onDirtyChange,
 }: RecipeFormProps) => {
   const errorRef = useRef<HTMLDivElement>(null);
+  const [ingredientLines, setIngredientLines] = useState(() => toIngredientLines(defaultValues.ingredients));
   const {
     register,
     control,
     handleSubmit,
-    formState: { errors, isDirty },
+    setValue,
+    formState: { errors, isDirty, isSubmitted },
   } = useForm<RecipeFormValues>({
     resolver: zodResolver(recipeFormSchema),
     mode: "onBlur",
-    defaultValues,
+    // Empty ingredient rows are not ingredients. Leaving them out here means a form that is opened and left
+    // as it was is not dirty, and the ingredients are compared with what the lines hold.
+    defaultValues: {
+      ...defaultValues,
+      ingredients: defaultValues.ingredients.filter((ingredient) => !isEmptyIngredient(ingredient)),
+    },
   });
 
-  const { fields, append, remove } = useFieldArray({
-    control,
-    name: "ingredients",
-  });
+  // Only lines with text are ingredients, so error index i belongs to the i-th line with text.
+  const filledLines = ingredientLines.filter((line) => line.text.trim() !== "");
+  const ingredientErrors = Object.fromEntries(
+    filledLines.flatMap((line, index) => {
+      const error = errors.ingredients?.[index];
+      const message = error?.name?.message ?? error?.amount?.message ?? error?.unit?.message;
+      return message ? [[line.id, message]] : [];
+    }),
+  );
+  const ingredientListError = errors.ingredients?.message ?? errors.ingredients?.root?.message;
 
-  const canRemoveIngredient = fields.length > 1;
+  const changeIngredientLines = (lines: IngredientLine[]) => {
+    setIngredientLines(lines);
+    setValue(
+      "ingredients",
+      lines.filter((line) => line.text.trim() !== "").map(toIngredientValues),
+      // Like the other fields, a mistake is only pointed out while typing once the user has tried to save.
+      { shouldDirty: true, shouldValidate: isSubmitted },
+    );
+  };
 
   useEffect(() => {
     onDirtyChange?.(isDirty);
@@ -67,7 +110,10 @@ export const RecipeForm = ({
   // Saving starts from the header, so a user far down the form would not see an error at the top.
   useEffect(() => {
     if (errorMessage) {
-      errorRef.current?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
+      errorRef.current?.scrollIntoView?.({
+        behavior: "smooth",
+        block: "nearest",
+      });
     }
   }, [errorMessage]);
 
@@ -77,7 +123,7 @@ export const RecipeForm = ({
         <div
           ref={errorRef}
           role="alert"
-          className="flex scroll-mt-20 items-start gap-2.5 rounded-2xl border border-destructive/15 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+          className="flex scroll-mt-20 items-start gap-2.5 rounded-2xl border border-destructive/15 bg-destructive-surface px-4 py-3 text-sm text-destructive"
         >
           <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           <div className="flex flex-col items-start gap-3">
@@ -93,7 +139,7 @@ export const RecipeForm = ({
 
         <section className="flex flex-col gap-4 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-border/50 sm:p-6">
           <div className="flex items-center gap-2.5">
-            <div className="flex size-9 items-center justify-center rounded-xl bg-secondary/70 text-primary">
+            <div className="flex size-9 items-center justify-center rounded-xl bg-secondary text-primary">
               <FileText aria-hidden="true" className="size-[18px]" />
             </div>
             <h2 className="font-sans text-base font-bold text-foreground">Om receptet</h2>
@@ -110,7 +156,7 @@ export const RecipeForm = ({
               placeholder="Lasagne"
               aria-invalid={Boolean(errors.title)}
               aria-describedby={errors.title ? "recipe-title-error" : undefined}
-              className="h-12 rounded-xl border-0 bg-background/70 px-4 shadow-none placeholder:text-muted-foreground/50 focus-visible:bg-card focus-visible:ring-2 focus-visible:ring-primary/20"
+              className={fieldClassName}
               {...register("title")}
             />
             {errors.title ? (
@@ -131,7 +177,7 @@ export const RecipeForm = ({
               placeholder="En kort beskrivning av receptet"
               aria-invalid={Boolean(errors.description)}
               aria-describedby={errors.description ? "recipe-description-error" : undefined}
-              className="field-sizing-fixed resize-none rounded-xl border-0 bg-background/70 px-4 py-3 shadow-none placeholder:text-muted-foreground/50 focus-visible:bg-card focus-visible:ring-2 focus-visible:ring-primary/20"
+              className={`field-sizing-fixed resize-none px-3.5 py-3 placeholder:text-muted-foreground ${fieldSurfaceClassName} ${fieldFocusClassName} ${fieldInvalidClassName}`}
               {...register("description")}
             />
             {errors.description ? (
@@ -145,56 +191,37 @@ export const RecipeForm = ({
         <section className="rounded-3xl bg-card p-5 shadow-sm ring-1 ring-border/50 sm:p-6">
           <fieldset className="flex min-w-0 flex-col gap-2.5 border-0 p-0">
             <div className="flex items-center gap-2.5">
-              <div className="flex size-9 items-center justify-center rounded-xl bg-secondary/70 text-primary">
+              <div className="flex size-9 items-center justify-center rounded-xl bg-secondary text-primary">
                 <Leaf aria-hidden="true" className="size-[18px]" />
               </div>
               <legend className="font-sans text-base font-bold text-foreground">Ingredienser</legend>
             </div>
 
-            <div className="mt-1 grid min-w-0 grid-cols-[minmax(0,1fr)_2.5rem] items-end gap-1.5">
-              <div
-                aria-hidden="true"
-                className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,4.5rem)_minmax(0,3.5rem)] gap-2 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase"
-              >
-                <span className="truncate">Ingrediens</span>
-                <span className="truncate">Mängd</span>
-                <span className="truncate">Enhet</span>
-              </div>
-              <span aria-hidden="true" className="size-10" />
-            </div>
-            {fields.map((field, index) => (
-              <IngredientFormRow
-                key={field.id}
-                index={index}
-                register={register}
-                amountError={errors.ingredients?.[index]?.amount}
-                unitError={errors.ingredients?.[index]?.unit}
-                nameError={errors.ingredients?.[index]?.name}
-                canRemove={canRemoveIngredient}
-                onRemove={() => remove(index)}
-              />
-            ))}
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => append(createEmptyIngredient())}
-              className="mt-1 h-12 w-full rounded-full border-2 border-dashed border-primary/25 bg-card text-primary transition-colors hover:border-primary/35 hover:bg-secondary/40 hover:text-primary"
-            >
-              <Plus aria-hidden="true" />
-              Lägg till ingrediens
-            </Button>
+            {/* Under the heading, so it is read before the first ingredient is written. */}
+            <p className="text-sm text-muted-foreground">
+              En ingrediens per rad, till exempel 2 dl mjölk. Du kan klistra in en hel lista.
+            </p>
+            <IngredientLinesInput lines={ingredientLines} onChange={changeIngredientLines} errors={ingredientErrors} />
+            {ingredientListError ? (
+              <p role="alert" className="px-1 text-xs font-medium text-destructive">
+                {ingredientListError}
+              </p>
+            ) : null}
           </fieldset>
         </section>
 
         <section className="flex flex-col gap-4 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-border/50 sm:p-6">
           <div className="flex items-center gap-2.5">
-            <div className="flex size-9 items-center justify-center rounded-xl bg-secondary/70 text-primary">
+            <div className="flex size-9 items-center justify-center rounded-xl bg-secondary text-primary">
               <ListOrdered aria-hidden="true" className="size-[18px]" />
             </div>
             <h2 className="font-sans text-base font-bold text-foreground">Gör så här</h2>
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2.5">
+            <p className="text-sm text-muted-foreground">
+              Tryck Enter för ett nytt steg. Sudda i början av ett steg för att slå ihop det med steget ovanför.
+            </p>
             <Controller
               control={control}
               name="instructions"
@@ -208,9 +235,6 @@ export const RecipeForm = ({
                 />
               )}
             />
-            <p className="px-1 text-xs text-muted-foreground">
-              Tryck Enter för ett nytt steg. Sudda i början av ett steg för att slå ihop det med steget ovanför.
-            </p>
             {errors.instructions ? (
               <p id="recipe-instructions-error" role="alert" className="px-1 text-xs font-medium text-destructive">
                 {errors.instructions.message}

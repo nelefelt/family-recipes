@@ -28,7 +28,7 @@ export const RecipeImageField = ({ selection, disabled = false }: RecipeImageFie
     >
       <div className="flex min-h-9 items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="flex size-9 items-center justify-center rounded-xl bg-secondary/70 text-primary">
+          <div className="flex size-9 items-center justify-center rounded-xl bg-secondary text-primary">
             <ImageIcon aria-hidden="true" className="size-[18px]" />
           </div>
           <h2 id="recipe-image-heading" className="font-sans text-base font-bold text-foreground">
@@ -69,7 +69,7 @@ export const RecipeImageField = ({ selection, disabled = false }: RecipeImageFie
 
       {previewUrl ? (
         <div className="flex flex-col gap-3">
-          <div className="relative aspect-[16/9] overflow-hidden rounded-2xl bg-secondary/70">
+          <div className="relative aspect-[16/9] overflow-hidden rounded-2xl bg-surface">
             {/* A blob: or signed storage URL that next/image cannot optimise. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -95,7 +95,7 @@ export const RecipeImageField = ({ selection, disabled = false }: RecipeImageFie
               variant="ghost"
               onClick={selection.remove}
               disabled={isBusy}
-              className="h-11 rounded-xl text-destructive hover:bg-destructive/5 hover:text-destructive"
+              className="h-11 rounded-xl text-destructive hover:bg-destructive-surface hover:text-destructive"
             >
               <Trash2 aria-hidden="true" />
               Ta bort bild
@@ -108,7 +108,7 @@ export const RecipeImageField = ({ selection, disabled = false }: RecipeImageFie
           onClick={openPicker}
           disabled={isBusy}
           aria-describedby="recipe-image-hint"
-          className="group/picker relative flex aspect-[16/9] w-full flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-primary/25 bg-background/60 px-6 text-center outline-none transition-colors hover:border-primary/40 hover:bg-secondary/40 focus-visible:border-primary/50 focus-visible:ring-3 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-60"
+          className="group/picker relative flex aspect-[16/9] w-full flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-primary/25 bg-surface px-6 text-center outline-none transition-colors hover:border-primary/40 hover:bg-secondary/40 focus-visible:border-primary/50 focus-visible:ring-3 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isPreparing ? (
             <PreparingOverlay />

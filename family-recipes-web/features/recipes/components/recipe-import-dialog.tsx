@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { maxImportImages } from "@/features/recipes/api/import-recipe";
 import { RecipeImportProgress } from "@/features/recipes/components/recipe-import-progress";
 import { useImportRecipe } from "@/features/recipes/hooks/use-import-recipe";
+import { fieldClassName } from "@/features/recipes/components/field-styles";
 import type { RecipeImportResponse } from "@/features/recipes/types/recipe";
 
 interface RecipeImportDialogProps {
@@ -97,7 +98,7 @@ export const RecipeImportDialog = ({ open, onOpenChange, onImported }: RecipeImp
             {importRecipe.error ? (
               <div
                 role="alert"
-                className="flex items-start gap-2.5 rounded-2xl border border-destructive/15 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+                className="flex items-start gap-2.5 rounded-2xl border border-destructive/15 bg-destructive-surface px-4 py-3 text-sm text-destructive"
               >
                 <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
                 <p>{importRecipe.error.message}</p>
@@ -223,7 +224,7 @@ export const RecipeImportDialog = ({ open, onOpenChange, onImported }: RecipeImp
                     placeholder="https://"
                     value={url}
                     onChange={(event) => setUrl(event.target.value)}
-                    className="h-12 rounded-xl border-0 bg-background/70 px-4 shadow-none placeholder:text-muted-foreground/50 focus-visible:bg-card focus-visible:ring-2 focus-visible:ring-primary/20"
+                    className={fieldClassName}
                   />
                   <Button
                     type="submit"

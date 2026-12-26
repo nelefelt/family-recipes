@@ -32,7 +32,7 @@ const createdRecipe: RecipeResponse = {
 };
 
 const fillIngredientAndStep = async (user: UserEvent) => {
-  await user.type(screen.getByLabelText("Ingrediens"), "Pasta");
+  await user.type(screen.getByLabelText("Ingrediens 1"), "Pasta");
   await user.type(screen.getByLabelText("Steg 1"), "Koka pastan");
 };
 
@@ -57,7 +57,7 @@ describe("CreateRecipeForm", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Ange en titel.");
     expect(createRequestCount).toBe(0);
-    expect(screen.getByLabelText("Ingrediens")).toHaveValue("Pasta");
+    expect(screen.getByLabelText("Ingrediens 1")).toHaveValue("Pasta");
     expect(screen.getByLabelText("Steg 1")).toHaveValue("Koka pastan");
   });
 
@@ -80,7 +80,7 @@ describe("CreateRecipeForm", () => {
       "Något gick fel när receptet skulle skapas. Försök igen.",
     );
     expect(screen.getByLabelText("Titel")).toHaveValue("Lasagne");
-    expect(screen.getByLabelText("Ingrediens")).toHaveValue("Pasta");
+    expect(screen.getByLabelText("Ingrediens 1")).toHaveValue("Pasta");
     expect(screen.getByLabelText("Steg 1")).toHaveValue("Koka pastan");
 
     const saveButton = screen.getByRole("button", { name: "Spara" });
@@ -187,12 +187,54 @@ describe("CreateRecipeForm", () => {
     expect(authorization).toBe("Bearer test-token");
   });
 
-  it("lets the unit be typed in lower case on phones", async () => {
+  it("reads each ingredient line into amount, unit and name, and keeps unclear lines whole", async () => {
+    let requestBody: CreateRecipeRequest | undefined;
+    server.use(
+      http.post(recipesUrl, async ({ request }) => {
+        requestBody = (await request.json()) as CreateRecipeRequest;
+
+        return HttpResponse.json(createdRecipe, { status: 201 });
+      }),
+    );
+    const { user } = renderWithProviders(<CreateRecipeForm />);
+
+    await user.type(screen.getByLabelText("Titel"), "Lasagne");
+    // Enter in an ingredient starts the next one.
+    await user.type(screen.getByLabelText("Ingrediens 1"), "250 g Pasta{Enter}2-3 msk tomatpuré{Enter}{Enter}");
+    await user.type(screen.getByLabelText("Steg 1"), "Koka pastan");
+    await user.click(screen.getByRole("button", { name: "Spara" }));
+
+    await waitFor(() => expect(routerReplace).toHaveBeenCalledWith("/"));
+    // The empty third line is not an ingredient. "2-3" is not one amount, so that line is not split.
+    expect(requestBody?.ingredients).toEqual([
+      { name: "Pasta", amount: 250, unit: "g" },
+      { name: "2-3 msk tomatpuré", amount: null, unit: null },
+    ]);
+  });
+
+  it("keeps phone keyboards from correcting units in ingredient lines", () => {
     renderWithProviders(<CreateRecipeForm />);
 
-    const unitInput = await screen.findByLabelText("Enhet");
-    expect(unitInput).toHaveAttribute("autocapitalize", "none");
-    expect(unitInput).toHaveAttribute("autocorrect", "off");
-    expect(unitInput).toHaveAttribute("spellcheck", "false");
+    const line = screen.getByLabelText("Ingrediens 1");
+    expect(line).toHaveAttribute("autocorrect", "off");
+    expect(line).toHaveAttribute("spellcheck", "false");
+  });
+
+  it("asks for an ingredient when every line is empty", async () => {
+    let createRequestCount = 0;
+    server.use(
+      http.post(recipesUrl, () => {
+        createRequestCount += 1;
+        return HttpResponse.json(createdRecipe, { status: 201 });
+      }),
+    );
+    const { user } = renderWithProviders(<CreateRecipeForm />);
+
+    await user.type(screen.getByLabelText("Titel"), "Lasagne");
+    await user.type(screen.getByLabelText("Steg 1"), "Koka pastan");
+    await user.click(screen.getByRole("button", { name: "Spara" }));
+
+    expect(await screen.findByText("Lägg till minst en ingrediens.")).toBeInTheDocument();
+    expect(createRequestCount).toBe(0);
   });
 });

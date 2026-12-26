@@ -10,7 +10,7 @@ const createdAtFormatter = new Intl.DateTimeFormat("sv-SE", { day: "numeric", mo
 
 export const RecipeCard = ({ recipe }: RecipeCardProps) => (
   <article className="flex h-full flex-col overflow-hidden rounded-3xl bg-card shadow-sm ring-1 ring-border/50 transition-shadow group-hover:shadow-md">
-    <div className="flex aspect-[16/9] items-center justify-center overflow-hidden bg-secondary/70">
+    <div className="flex aspect-[16/9] items-center justify-center overflow-hidden bg-surface">
       <RecipePhoto
         src={recipe.imageUrl}
         alt={recipe.title}
