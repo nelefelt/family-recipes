@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Förhandsvisning: Entra-inloggning · Nelefelts recept</title>
+<link rel="icon" href="favicon.ico">
+<!--
+  Local preview of custom.css on a copy of the Microsoft-hosted sign-in markup. Open the file in a browser;
+  no server is needed. Each frame loads this same file with ?frame=<view> and its own width, so the media
+  queries in custom.css behave as they would on a phone or a desktop.
+
+  The markup keeps Microsoft's structure and ext-* hooks, captured from the live page on 2026-12-27,
+  without Microsoft's generated class names. The base styles below are an approximation of Microsoft's
+  defaults, there only so the preview starts from something like the real page. The real page decides:
+  check it after every upload (docs/entra-branding.md).
+-->
+<style>
+  /* Preview shell */
+  .shell { font-family: system-ui, sans-serif; color: #202620; background: #ecece8; margin: 0; padding: 24px; }
+  .shell h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; }
+  .shell p { margin: 0 0 16px; color: #626a63; font-size: 14px; max-width: 70ch; line-height: 1.5; }
+  .shell label { font-size: 14px; display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
+  .shell h2 { font-size: 15px; font-weight: 600; margin: 28px 0 12px; }
+  .row { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+  .frame { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #626a63; }
+  .frame iframe { border: 1px solid #d6d9d3; border-radius: 12px; background: #fff; }
+  .desk { width: 640px; height: 400px; overflow: hidden; border: 1px solid #d6d9d3; border-radius: 12px; }
+  .desk iframe { width: 1280px; height: 800px; border: 0; transform: scale(0.5); transform-origin: 0 0; }
+
+  /* Approximation of Microsoft's default (neutral) branding */
+  .ms { margin: 0; font-family: "Segoe UI", -apple-system, "Helvetica Neue", Roboto, sans-serif; font-size: 15px; color: #1b1b1b; background: #ffffff; }
+  .ms .page { display: table; width: 100%; height: 100vh; }
+  .ms .ext-middle { display: table-cell; vertical-align: middle; }
+  .ms .ext-sign-in-box { box-sizing: border-box; width: 100%; max-width: 440px; min-height: 338px; padding: 24px; background: #fff; }
+  @media (max-width: 599.98px) { .ms .ext-middle { vertical-align: top; } }
+  @media (min-width: 600px) {
+    .ms { background: #f8f8f5; }
+    .ms .ext-sign-in-box { margin: 0 auto; padding: 44px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2); }
+  }
+  .ms .banner img { display: block; height: 36px; }
+  .ms .ext-title { font-size: 24px; font-weight: 600; line-height: 1.75; padding: 16px 0 0; }
+  .ms .ext-header-description { font-size: 15px; padding: 4px 0 16px; }
+  .ms .ext-input.ext-text-box { box-sizing: border-box; width: 100%; height: 36px; padding: 6px 10px 6px 0; border: 0; border-bottom: 1px solid #666; font: inherit; background: transparent; }
+  .ms .ext-input.ext-text-box:focus { outline: none; border-bottom-color: #0067b8; }
+  .ms .ext-input.ext-text-box.ext-has-error { border-bottom-color: #d13438; }
+  .ms .ext-error { color: #d13438; font-size: 15px; }
+  .ms .links { padding: 16px 0 0; font-size: 13px; }
+  .ms .ext-link { color: #0067b8; cursor: pointer; }
+  .ms .ext-button-field-container { text-align: right; padding-top: 24px; }
+  .ms .ext-button-item { display: inline-block; }
+  .ms .ext-button { min-width: 108px; min-height: 32px; padding: 4px 12px; border: 0; font: inherit; cursor: pointer; }
+  .ms .ext-button.ext-primary { background: #0067b8; color: #fff; }
+  .ms .ext-button.ext-secondary { background: #ccc; color: #000; }
+  .ms .ext-footer { position: fixed; bottom: 0; left: 0; right: 0; text-align: right; padding: 4px 12px; font-size: 12px; }
+  .ms .ext-debug-item { color: #000; text-decoration: none; letter-spacing: 2px; }
+</style>
+<link id="custom-css" rel="stylesheet" href="custom.css">
+</head>
+<body>
+<script>
+  const params = new URLSearchParams(location.search);
+  const frame = params.get("frame");
+  if (params.get("raw") === "1") document.getElementById("custom-css").remove();
+
+  const views = {
+    email: {
+      title: "Logga in",
+      description: "Logga in för att se, spara och dela familjens bästa recept.",
+      placeholder: "E-postadress",
+      value: "",
+      link: "Har du inget konto? Skapa ett",
+      primary: "Nästa",
+    },
+    "email-error": {
+      title: "Logga in",
+      description: "Logga in för att se, spara och dela familjens bästa recept.",
+      placeholder: "E-postadress",
+      value: "",
+      error: "Ange en giltig e-postadress.",
+      link: "Har du inget konto? Skapa ett",
+      primary: "Nästa",
+    },
+    code: {
+      title: "Ange koden",
+      description: "Vi har skickat en kod till anna@exempel.se",
+      placeholder: "Kod",
+      value: "",
+      link: "Skicka ny kod",
+      primary: "Logga in",
+      secondary: "Tillbaka",
+    },
+    "code-error": {
+      title: "Ange koden",
+      description: "Vi har skickat en kod till anna@exempel.se",
+      placeholder: "Kod",
+      value: "123456",
+      error: "Koden är fel. Kontrollera den och försök igen.",
+      link: "Skicka ny kod",
+      primary: "Logga in",
+      secondary: "Tillbaka",
+    },
+    busy: {
+      title: "Ange koden",
+      description: "Vi har skickat en kod till anna@exempel.se",
+      placeholder: "Kod",
+      value: "482913",
+      link: "Skicka ny kod",
+      primary: "Logga in",
+      disabled: true,
+    },
+  };
+
+  const escape = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+  if (frame && views[frame]) {
+    const v = views[frame];
+    document.body.className = "ms";
+    document.body.innerHTML = `
+      <div class="page"><div class="ext-middle">
+        <div class="ext-sign-in-box">
+          <div class="banner"><img src="banner-logo.png" alt="Nelefelts recept" width="162" height="36"></div>
+          <form novalidate onsubmit="return false">
+            <div class="ext-title"><div role="heading" aria-level="1">${escape(v.title)}</div></div>
+            <div class="ext-header-description"><div>${escape(v.description)}</div></div>
+            ${v.error ? `<div class="ext-error" id="fieldError" role="alert">${escape(v.error)}</div>` : ""}
+            <input class="ext-input ext-text-box${v.error ? " ext-has-error" : ""}" type="text"
+              aria-label="${escape(v.placeholder)}" placeholder="${escape(v.placeholder)}" value="${escape(v.value)}"
+              ${v.error ? 'aria-describedby="fieldError"' : ""}>
+            <div class="links"><span class="ext-link" role="button" tabindex="0">${escape(v.link)}</span></div>
+            <div class="ext-button-field-container">
+              <div class="ext-button-item"><button class="ext-button ext-primary" type="submit"${v.disabled ? " disabled" : ""}>${escape(v.primary)}</button></div>
+              ${v.secondary ? `<div class="ext-button-item"><button class="ext-button ext-secondary" type="button">${escape(v.secondary)}</button></div>` : ""}
+            </div>
+          </form>
+        </div>
+      </div></div>
+      <div class="ext-footer"><div class="ext-footer-links"><a href="#" class="ext-footer-item ext-debug-item" aria-label="Klicka här för felsökningsinformation">...</a></div></div>`;
+  } else {
+    document.body.className = "shell";
+    const raw = params.get("raw") === "1";
+    const src = (view) => `preview.html?frame=${view}${raw ? "&raw=1" : ""}`;
+    const phone = (view, caption) =>
+      `<div class="frame"><iframe title="${caption}" src="${src(view)}" width="390" height="720"></iframe>${caption}</div>`;
+    document.body.innerHTML = `
+      <h1>Entra-inloggning: förhandsvisning av custom.css</h1>
+      <p>Microsofts struktur och ext-*-klasser med vår custom.css, logga och favicon. Microsofts grundutseende är
+        ungefärligt och vissa svenska texter är exempel, så kontrollera alltid den riktiga sidan efter uppladdning.</p>
+      <label><input type="checkbox" id="raw" ${raw ? "checked" : ""}> Visa utan custom.css (Microsofts standard)</label>
+      <h2>Mobil, 390 px</h2>
+      <div class="row">
+        ${phone("email", "E-postvy")}
+        ${phone("email-error", "E-postvy, fel")}
+        ${phone("code", "Kodvy")}
+        ${phone("code-error", "Kodvy, fel")}
+        ${phone("busy", "Kodvy, knapp inaktiv")}
+      </div>
+      <h2>Desktop, 1280 px (visas i halv storlek)</h2>
+      <div class="row">
+        <div class="frame"><div class="desk"><iframe title="E-postvy desktop" src="${src("email")}"></iframe></div>E-postvy</div>
+        <div class="frame"><div class="desk"><iframe title="Kodvy fel desktop" src="${src("code-error")}"></iframe></div>Kodvy, fel</div>
+      </div>`;
+    document.getElementById("raw").addEventListener("change", (e) => {
+      location.search = e.target.checked ? "?raw=1" : "";
+    });
+  }
+</script>
+</body>
+</html>

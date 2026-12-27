@@ -17,12 +17,12 @@ GitHub (nelefelt/family-recipes)
                  │
                  └─ artifacts: api-package, web-package, efbundle
 
-Entra External ID tenant "Family Recipes"     Microsoft Entra tenant "Standardkatalog"
+Entra External ID tenant "Nelefelts recept"   Microsoft Entra tenant "Standardkatalog"
   end-user sign-in (CIAM)                       Azure subscription, App Service, SQL, billing
-  app registrations + user flow                 managed identities + RBAC
+  app registrations + user flow + branding      managed identities + RBAC
 ```
 
-Two Microsoft directories. They are not interchangeable. Hosting and IAM live in **Standardkatalog**. People who cook recipes sign in through **Family Recipes** (`ciamlogin.com`).
+Two Microsoft directories. They are not interchangeable. Hosting and IAM live in **Standardkatalog**. People who cook recipes sign in through **Nelefelts recept** (`familyrecipesnelefelt.ciamlogin.com`). That is the External ID tenant’s display name, which shows in the one-time code email; it was "Family Recipes" before the sign-in branding. The sign-in pages are branded from `branding/entra/` by hand: [entra-branding.md](entra-branding.md).
 
 ## Runtime
 
@@ -129,6 +129,7 @@ Next.js `NEXT_PUBLIC_*` is compiled into the web artifact during `package`. Chan
 | `email` optional claim in the **access token** | The API's Entra app (`AzureAd:ClientId`) in the CIAM tenant, Token configuration | The allowlist check. Without it every user gets 403. |
 | `AzureAd` (tenant, client, audience/scope) | `FamilyRecipes.Api/appsettings.json` | API token validation (CIAM tenant) |
 | SPA redirect URIs | Entra app **FamilyRecipes.Web** in the CIAM tenant | Production unique web URL (trailing `/`) and localhost |
+| Sign-in page branding: custom CSS, banner logo, favicon, background colour, layout; Swedish strings; tenant display name | CIAM tenant: Company branding, user flow `FamilyRecipesSignUpSignIn` › Languages, Tenant properties. Source files in `branding/entra/` | Look of the Microsoft-hosted sign-in pages only ([entra-branding.md](entra-branding.md), ADR 0010). Applied by hand; the pipeline does not touch it. |
 | Web start command `node server.js`, `HOSTNAME`, `SCM_DO_BUILD_DURING_DEPLOYMENT=false` | Web App Service settings | Standalone Node; Kudu must not rebuild |
 
 Local development is a different process and a different config load: API user secrets → local SQL; web `.env` → `localhost`. Same repository, not the same connection string or origin. The allowlist goes in user secrets too: `dotnet user-secrets set "Access:AllowedEmails:0" "<your sign-in email>" --project FamilyRecipes.Api`. Tests and the E2E host set their own `@family.test` addresses. For recipe import, set the Claude key the same way: `dotnet user-secrets set "RecipeImport:ApiKey" "<key>" --project FamilyRecipes.Api`. For AI-generated recipe images, the OpenAI key: `dotnet user-secrets set "RecipeImageGeneration:ApiKey" "<key>" --project FamilyRecipes.Api`.

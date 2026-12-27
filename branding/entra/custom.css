@@ -1,0 +1,279 @@
+/*
+  Custom CSS for the Microsoft-hosted sign-in pages of the "Nelefelts recept" External ID tenant.
+  Upload: Company branding > Default sign-in > Layout > Custom CSS. Limit 25 KB. See docs/entra-branding.md.
+
+  Rules this file keeps (ADR 0010):
+  - Only Microsoft's ext-* hooks and plain elements. Every selector below is in Microsoft's CSS reference
+    (learn.microsoft.com/entra/fundamentals/reference-company-branding-css-template), except
+    .ext-button-item and .ext-header-description: ext-* hooks Microsoft ships in the page but has not listed.
+    They only widen the primary button and style the subtitle; if they disappear, the page still works.
+  - Microsoft's upload filter keeps only simple hook selectors with pseudo-classes. It drops anything with
+    :has(), +, >, attribute selectors or ::placeholder, so do not rely on those.
+  - None of the layout properties Microsoft is deprecating for workforce tenants: no position, margin,
+    transform, opacity, overflow, filter, display, visibility, order or grid placement. Only colour,
+    typography, borders, radius, shadow, padding, width and height, plus one bottom offset on the button
+    row (External ID tenants are outside that deprecation).
+  - System fonts only: no @font-face, no url(). The page loads nothing from outside Microsoft.
+  - !important where Microsoft sets the same property with its own atomic classes or inline styles, so the
+    result does not depend on which stylesheet loads last.
+
+  Values come from family-recipes-web/app/globals.css and the /login page:
+  Warm White #f8f8f5, Charcoal #202620, Deep Forest #16382c (hover #0e281f), Soft Sage #e8efea,
+  Mist #e2e5e0, field edge #8f968f, Muted Gray #626a63, error #a13333 on #fceeee. Radius 0.75rem.
+*/
+
+/* Page: Warm White with the two Soft Sage glows from the app's sign-in layout, drawn as gradients. */
+body,
+.ext-background-image {
+  background-color: #f8f8f5 !important;
+  background-image:
+    radial-gradient(circle at 92% 6%, #e8efea 0, rgba(232, 239, 234, 0.85) 9rem, rgba(232, 239, 234, 0) 26rem),
+    radial-gradient(circle at 6% 96%, rgba(232, 239, 234, 0.8) 0, rgba(232, 239, 234, 0.55) 10rem, rgba(232, 239, 234, 0) 30rem) !important;
+  background-attachment: fixed;
+}
+
+body {
+  color: #202620;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The card: white, rounded-3xl, a hairline ring and a soft shadow like the app's cards. */
+.ext-sign-in-box {
+  background-color: #ffffff !important;
+  border: 1px solid #e2e5e0 !important;
+  border-radius: 1.65rem !important;
+  box-shadow: 0 1px 2px rgba(32, 38, 32, 0.04), 0 12px 32px -12px rgba(22, 56, 44, 0.14) !important;
+  padding: 32px 24px 52px !important;
+  max-width: 440px;
+  min-height: 0 !important;
+  color: #202620;
+}
+
+@media (min-width: 600px) {
+  .ext-sign-in-box {
+    padding: 40px 36px 56px !important;
+  }
+}
+
+/* Phones: Microsoft makes the box the full screen width, and margin is off limits. A transparent border
+   gives the card its breathing room instead; the background stops at the padding edge, and an inset
+   shadow draws the hairline exactly on the visible edge. The card stays near the top, so it is still
+   in view when the on-screen keyboard opens. */
+@media (max-width: 599.98px) {
+  .ext-sign-in-box {
+    border: solid transparent !important;
+    border-width: 24px 16px !important;
+    background-clip: padding-box !important;
+    border-radius: calc(1.65rem + 16px) !important;
+    box-shadow: inset 0 0 0 1px #e2e5e0 !important;
+  }
+}
+
+/* Title: the serif voice of the app's headings, with system serifs instead of Newsreader. */
+.ext-title,
+.ext-title [role="heading"] {
+  color: #202620 !important;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif !important;
+  font-size: 2rem !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.02em;
+  line-height: 1.1 !important;
+  padding-top: 20px;
+}
+
+.ext-subtitle,
+.ext-header-description {
+  color: #626a63 !important;
+  font-size: 0.9375rem !important;
+  line-height: 1.55 !important;
+  padding-top: 4px;
+  padding-bottom: 8px;
+}
+
+/* Links are always underlined: phones have no hover to reveal them. */
+a,
+a:link,
+.ext-link {
+  color: #16382c !important;
+  text-decoration: underline !important;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  font-size: 0.875rem;
+}
+
+a:hover,
+.ext-link:hover {
+  color: #0e281f !important;
+  text-decoration-thickness: 2px;
+}
+
+a:focus,
+a:focus:hover,
+.ext-link:focus {
+  outline: 2px solid #16382c !important;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+a:active,
+.ext-link:active {
+  color: #0e281f !important;
+}
+
+/* Text fields: framed, with the 3:1 field edge the app uses (WCAG 1.4.11). 16 px text stops iOS zooming. */
+.ext-input.ext-text-box {
+  width: 100% !important;
+  height: 48px !important;
+  box-sizing: border-box !important;
+  padding: 0 14px !important;
+  background-color: #ffffff !important;
+  color: #202620 !important;
+  font-size: 16px !important;
+  border: 1px solid #8f968f !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ext-input.ext-text-box::placeholder {
+  color: #626a63;
+}
+
+.ext-input.ext-text-box:hover {
+  border-color: #626a63 !important;
+}
+
+.ext-input.ext-text-box:focus,
+.ext-input.ext-text-box:focus:hover {
+  border-color: #16382c !important;
+  box-shadow: 0 0 0 3px rgba(22, 56, 44, 0.28) !important;
+  outline: none !important;
+}
+
+.ext-input.ext-text-box.ext-has-error,
+.ext-input.ext-text-box.ext-has-error:hover {
+  border-color: #a13333 !important;
+}
+
+.ext-input.ext-text-box.ext-has-error:focus {
+  border-color: #a13333 !important;
+  box-shadow: 0 0 0 3px rgba(161, 51, 51, 0.2) !important;
+}
+
+/* Microsoft's own error text, unchanged in wording, in the app's error red. */
+.ext-error {
+  color: #a13333 !important;
+  font-size: 0.875rem !important;
+  line-height: 1.45 !important;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+/* Buttons: the /login button. Full width, 56 px, rounded-2xl, Deep Forest with a soft green shadow. */
+/* Microsoft pins the button row to the bottom of a 41 px slot sized for its own 32 px button, so a 56 px
+   button grows upward and sits flush against the field or link above. Moving the row 24 px down gives it
+   that much air; the card's bottom padding is 24 px larger to match (52 and 56 px above). */
+.ext-button-field-container {
+  bottom: -24px !important;
+}
+
+.ext-button-item {
+  width: 100% !important;
+  box-sizing: border-box;
+  padding-top: 0 !important;
+}
+
+.ext-button.ext-primary,
+.ext-button.ext-secondary {
+  width: 100% !important;
+  min-height: 56px !important;
+  padding: 0 20px !important;
+  border-radius: 1.35rem !important;
+  font-family: inherit !important;
+  font-size: 1rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ext-button.ext-primary {
+  background-color: #16382c !important;
+  border: 1px solid #16382c !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px -2px rgba(22, 56, 44, 0.22) !important;
+}
+
+.ext-button.ext-primary:hover {
+  background-color: #0e281f !important;
+  border-color: #0e281f !important;
+  box-shadow: 0 8px 18px -4px rgba(22, 56, 44, 0.28) !important;
+}
+
+.ext-button.ext-primary:focus,
+.ext-button.ext-primary:focus:hover {
+  background-color: #0e281f !important;
+  outline: 3px solid rgba(22, 56, 44, 0.45) !important;
+  outline-offset: 2px;
+}
+
+.ext-button.ext-primary:active {
+  background-color: #0e281f !important;
+  box-shadow: 0 2px 6px -2px rgba(22, 56, 44, 0.3) !important;
+}
+
+/* Disabled while Microsoft works: same green, quieter, no shadow. */
+.ext-button.ext-primary:disabled,
+.ext-button.ext-primary[disabled] {
+  background-color: #5c7468 !important;
+  border-color: #5c7468 !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+  cursor: default;
+}
+
+.ext-button.ext-secondary {
+  background-color: #e8efea !important;
+  border: 1px solid #e8efea !important;
+  color: #16382c !important;
+  box-shadow: none !important;
+}
+
+.ext-button.ext-secondary:hover {
+  background-color: #dbe5de !important;
+  border-color: #dbe5de !important;
+}
+
+.ext-button.ext-secondary:focus,
+.ext-button.ext-secondary:focus:hover {
+  outline: 3px solid rgba(22, 56, 44, 0.45) !important;
+  outline-offset: 2px;
+}
+
+.ext-button.ext-secondary:active {
+  background-color: #d0dcd4 !important;
+}
+
+/* The text field under the sign-in box (Company branding > Sign-in page text), if it is ever used. */
+.ext-boilerplate-text {
+  color: #626a63 !important;
+  font-size: 0.8125rem !important;
+  line-height: 1.5 !important;
+}
+
+/* Footer: transparent and quiet. Microsoft's troubleshooting button stays, legible at 5.3:1. */
+.ext-footer {
+  background-color: transparent !important;
+  color: #626a63 !important;
+}
+
+.ext-footer-item,
+.ext-debug-item {
+  color: #626a63 !important;
+}
+
+.ext-footer a,
+.ext-footer-item,
+.ext-debug-item {
+  text-decoration: none !important;
+}
