@@ -65,5 +65,6 @@ export const loginRequest = {
   scopes: [apiScope],
   // Visningsspråk för Microsofts inloggningssidor, så att de är svenska som appen oavsett webbläsarens språk.
   // Påverkar bara texterna, inte scopes, token eller vem som släpps in (docs/entra-branding.md).
-  extraQueryParameters: { ui_locales: "sv-SE" },
+  // Microsoft kräver både språk (ui_locales) och marknad (mkt); med bara ui_locales blev sidan engelsk.
+  extraQueryParameters: { ui_locales: "sv-SE", mkt: "sv-SE" },
 };

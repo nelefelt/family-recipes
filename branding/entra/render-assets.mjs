@@ -1,6 +1,7 @@
 // Exports the SVG sources in source/ to the files that are uploaded to Entra:
 //   banner-logo.png  (Company branding > Sign-in form > Banner logo, at most 245 × 36 px)
-//   favicon.ico      (Company branding > Basics > Favicon; also the web app's app/favicon.ico)
+//   favicon.png      (Company branding > Basics > Favicon: 32 × 32 PNG, at most 5 KB)
+//   favicon.ico      (the web app's app/favicon.ico, 16/32/48 px)
 //   and copies source/favicon.svg to the web app's app/icon.svg.
 // It uses the Chromium that Playwright installs for the web app's E2E tests, so it needs no extra package.
 //
@@ -80,6 +81,10 @@ try {
   for (const px of FAVICON_SIZES) {
     pngs.push({ size: px, data: await renderSvg(browser, faviconSvg, 32, 32, px / 32) });
   }
+  // The Entra portal takes the favicon as a 32 × 32 PNG of at most 5 KB, not as an ICO.
+  const faviconPng = pngs.find(({ size }) => size === 32).data;
+  if (faviconPng.length > 5 * 1024) throw new Error(`favicon.png is ${faviconPng.length} bytes; Entra allows 5 KB.`);
+  await writeFile(join(here, "favicon.png"), faviconPng);
   const ico = packIco(pngs);
   await writeFile(join(here, "favicon.ico"), ico);
   await copyFile(join(here, "favicon.ico"), join(repoRoot, "family-recipes-web", "app", "favicon.ico"));
