@@ -1,4 +1,5 @@
 import { Leaf, ListOrdered } from "lucide-react";
+import { recipeCategoryLabels, sortRecipeCategories } from "@/features/recipes/categories";
 import { RecipePhoto } from "@/features/recipes/components/recipe-photo";
 import { formatStoredIngredient } from "@/features/recipes/mappers/to-recipe-form-values";
 import type { RecipeResponse } from "@/features/recipes/types/recipe";
@@ -11,6 +12,7 @@ const createdAtFormatter = new Intl.DateTimeFormat("sv-SE", { day: "numeric", mo
 
 export const RecipeView = ({ recipe }: RecipeViewProps) => {
   const steps = getInstructionSteps(recipe.instructions);
+  const categories = sortRecipeCategories(recipe.categories);
 
   return (
     <article className="flex min-w-0 flex-col gap-4">
@@ -39,6 +41,19 @@ export const RecipeView = ({ recipe }: RecipeViewProps) => {
             {recipe.createdByUserName} · {createdAtFormatter.format(new Date(recipe.createdAt))}
           </span>
         </p>
+        {categories.length > 0 ? (
+          // Quiet labels, not buttons: no edge, no check, nothing to tap. Soft Stone with Muted Gray is 4.9:1.
+          <ul aria-label="Kategorier" className="flex flex-wrap gap-1.5">
+            {categories.map((category) => (
+              <li
+                key={category}
+                className="inline-flex h-[26px] items-center rounded-full bg-surface px-3 text-[13px] font-medium text-muted-foreground"
+              >
+                {recipeCategoryLabels[category]}
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </header>
 
       <section className="flex flex-col gap-4 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-border/50 sm:p-6">

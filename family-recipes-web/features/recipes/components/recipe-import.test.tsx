@@ -224,4 +224,20 @@ describe("Recipe import on the new-recipe form", () => {
     expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Titel")).toHaveValue("");
   });
+
+  it("chooses the categories the import suggests, which the user can still change", async () => {
+    server.use(
+      http.post(linkImportUrl, () => HttpResponse.json({ ...pancakes, categories: ["Dessert", "Breakfast"] })),
+    );
+    const { user } = renderWithProviders(<CreateRecipeForm />);
+
+    await importLink(user);
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Frukost" })).toHaveAttribute("aria-pressed", "true"));
+    expect(screen.getByRole("button", { name: "Dessert" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Bakverk" })).toHaveAttribute("aria-pressed", "false");
+
+    await user.click(screen.getByRole("button", { name: "Dessert" }));
+    expect(screen.getByRole("button", { name: "Dessert" })).toHaveAttribute("aria-pressed", "false");
+  });
 });

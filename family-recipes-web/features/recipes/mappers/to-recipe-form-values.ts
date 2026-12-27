@@ -1,3 +1,4 @@
+import { sortRecipeCategories } from "@/features/recipes/categories";
 import { removeEmptyInstructionSteps } from "@/features/recipes/mappers/instruction-steps";
 import type { RecipeFormValues } from "@/features/recipes/schemas/recipe-form-schema";
 import { formatIngredientLine, type IngredientValues } from "@/features/recipes/mappers/ingredient-line";
@@ -22,5 +23,6 @@ export function toRecipeFormValues(recipe: RecipeResponse): RecipeFormValues {
     description: recipe.description ?? "",
     instructions: removeEmptyInstructionSteps(recipe.instructions),
     ingredients: recipe.ingredients.map(toIngredientFormValues),
+    categories: sortRecipeCategories(recipe.categories),
   };
 }

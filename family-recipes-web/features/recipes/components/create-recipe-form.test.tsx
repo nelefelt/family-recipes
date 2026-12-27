@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -184,6 +184,7 @@ describe("CreateRecipeForm", () => {
       description: null,
       instructions: "Koka pastan",
       ingredients: [{ name: "Pasta", amount: null, unit: null }],
+      categories: [],
     });
     expect(authorization).toBe("Bearer test-token");
   });
@@ -237,5 +238,30 @@ describe("CreateRecipeForm", () => {
 
     expect(await screen.findByText("Lägg till minst en ingrediens.")).toBeInTheDocument();
     expect(createRequestCount).toBe(0);
+  });
+
+  it("sends the categories the user picks, in the order of the list", async () => {
+    let requestBody: CreateRecipeRequest | undefined;
+    server.use(
+      http.post(recipesUrl, async ({ request }) => {
+        requestBody = (await request.json()) as CreateRecipeRequest;
+        return HttpResponse.json(createdRecipe, { status: 201 });
+      }),
+    );
+    const { user } = renderWithProviders(<CreateRecipeForm />);
+
+    await user.type(screen.getByLabelText("Titel"), "Lasagne");
+    await fillIngredientAndStep(user);
+    const categories = screen.getByRole("group", { name: "Kategorier (valfritt)" });
+    await user.click(within(categories).getByRole("button", { name: "Huvudrätt" }));
+    await user.click(within(categories).getByRole("button", { name: "Kött" }));
+    await user.click(within(categories).getByRole("button", { name: "Fågel" }));
+    await user.click(within(categories).getByRole("button", { name: "Fågel" }));
+
+    expect(within(categories).getByRole("button", { name: "Kött" })).toHaveAttribute("aria-pressed", "true");
+    await user.click(screen.getByRole("button", { name: "Spara" }));
+
+    await waitFor(() => expect(routerReplace).toHaveBeenCalledWith("/"));
+    expect(requestBody?.categories).toEqual(["Meat", "MainCourse"]);
   });
 });

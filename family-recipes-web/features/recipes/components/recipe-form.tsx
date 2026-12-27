@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { createIngredientLine, IngredientLinesInput } from "@/features/recipes/components/ingredient-lines-input";
 import { InstructionStepsInput } from "@/features/recipes/components/instruction-steps-input";
+import { RecipeCategoryPicker } from "@/features/recipes/components/recipe-category-picker";
 import {
   fieldClassName,
   fieldFocusClassName,
@@ -186,6 +187,12 @@ export const RecipeForm = ({
               </p>
             ) : null}
           </div>
+
+          <Controller
+            control={control}
+            name="categories"
+            render={({ field }) => <RecipeCategoryPicker value={field.value} onChange={field.onChange} />}
+          />
         </section>
 
         <section className="rounded-3xl bg-card p-5 shadow-sm ring-1 ring-border/50 sm:p-6">
