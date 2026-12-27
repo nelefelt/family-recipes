@@ -111,6 +111,28 @@ public abstract class IntegrationTestBase(FamilyRecipesApiFactory factory) : IAs
         return categories.Order().ToList();
     }
 
+    // Makes an existing recipe one of this user's favourites, as a row in RecipeFavorites.
+    protected async Task SeedFavoriteAsync(int userId, int recipeId)
+    {
+        await UseDbContextAsync(async dbContext =>
+        {
+            dbContext.Set<RecipeFavorite>().Add(new RecipeFavorite { UserId = userId, RecipeId = recipeId });
+            return await dbContext.SaveChangesAsync();
+        });
+    }
+
+    // Reads the ids of every recipe stored as this user's favourite, in ascending order.
+    protected Task<List<int>> GetFavoriteRecipeIdsAsync(int userId)
+    {
+        return UseDbContextAsync(dbContext =>
+            dbContext.Set<RecipeFavorite>()
+                .AsNoTracking()
+                .Where(favorite => favorite.UserId == userId)
+                .Select(favorite => favorite.RecipeId)
+                .OrderBy(recipeId => recipeId)
+                .ToListAsync());
+    }
+
     // Reads every user currently stored.
     protected Task<List<User>> GetUsersAsync()
     {

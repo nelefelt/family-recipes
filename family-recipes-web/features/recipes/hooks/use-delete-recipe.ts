@@ -4,6 +4,7 @@ import { useMsal } from "@azure/msal-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { getAccessToken } from "@/features/auth/lib/get-access-token";
 import { deleteRecipe } from "@/features/recipes/api/delete-recipe";
+import { favoriteKeys } from "@/features/favorites/favorite-keys";
 import { recipeKeys } from "@/features/recipes/recipe-keys";
 
 export const useDeleteRecipe = () => {
@@ -25,6 +26,9 @@ export const useDeleteRecipe = () => {
       queryClient.removeQueries({
         queryKey: recipeKeys.detail(recipeId),
       });
+
+      // The database removed the recipe from everyone's favourites as well.
+      void queryClient.invalidateQueries({ queryKey: favoriteKeys.all });
     },
   });
 };

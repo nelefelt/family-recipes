@@ -10,4 +10,10 @@ public static class DbUpdateExceptionExtensions
     {
         return exception.InnerException is SqlException { Number: 2601 or 2627 };
     }
+
+    // SQL Server reports 547 when a row points at a row that does not exist, or no longer does.
+    public static bool IsForeignKeyViolation(this DbUpdateException exception)
+    {
+        return exception.InnerException is SqlException { Number: 547 };
+    }
 }

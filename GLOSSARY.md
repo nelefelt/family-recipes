@@ -31,3 +31,7 @@ _Avoid_: Scan, AI import, auto-create
 **Recipe image**:
 The single photo that shows a **Recipe** on its card and detail page. A **Recipe** has at most one, and it can be added, replaced or removed without touching the rest of the **Recipe**.
 _Avoid_: Picture, photo, thumbnail, attachment
+
+**Favourite**:
+A **Recipe** a **Family member** has marked so they can find it again quickly. It is private: only they see their own favourites, and marking or unmarking one tells no other family member anything, with no counts, names or notifications.
+_Avoid_: Like, bookmark, saved recipe

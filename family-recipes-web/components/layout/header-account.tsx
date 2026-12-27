@@ -2,6 +2,7 @@
 
 import { InteractionStatus } from "@azure/msal-browser";
 import { useMsal } from "@azure/msal-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { LogOut } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -17,6 +18,7 @@ import { useCurrentUser } from "@/features/users/hooks/use-current-user";
 export function HeaderAccount() {
   const { instance, accounts, inProgress } = useMsal();
   const { data: user } = useCurrentUser();
+  const queryClient = useQueryClient();
   const account = instance.getActiveAccount() ?? accounts[0];
   const initial = user?.name.trim().charAt(0).toUpperCase();
 
@@ -24,6 +26,8 @@ export function HeaderAccount() {
     if (!account) return;
 
     try {
+      // Favourites are personal. Nothing cached for this account may be left for whoever signs in next.
+      queryClient.clear();
       await instance.logoutRedirect({ account });
     } catch {
       toast.error("Utloggningen misslyckades. Försök igen.");

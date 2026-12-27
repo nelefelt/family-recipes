@@ -57,8 +57,10 @@ try
 
     builder.Services.AddScoped<IRecipeRepository, RecipeRepository>();
     builder.Services.AddScoped<IUserRepository, UserRepository>();
+    builder.Services.AddScoped<IFavoriteRepository, FavoriteRepository>();
     builder.Services.AddScoped<IRecipeService, RecipeService>();
     builder.Services.AddScoped<IUserService, UserService>();
+    builder.Services.AddScoped<IFavoriteService, FavoriteService>();
     builder.Services.AddScoped<IRecipeImageService, RecipeImageService>();
     builder.Services.AddSingleton(TimeProvider.System);
 
