@@ -180,6 +180,8 @@ export interface paths {
                 content: {
                     "multipart/form-data": {
                         image?: components["schemas"]["IFormFile"];
+                    } & {
+                        origin?: string;
                     };
                 };
             };
@@ -311,6 +313,115 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recipe-images/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["GenerateRecipeImageRequest"];
+                    "application/*+json": components["schemas"]["GenerateRecipeImageRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/webp": components["schemas"]["Stream"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unprocessable Entity */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Service Unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Gateway Timeout */
+                504: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -844,6 +955,11 @@ export interface components {
             ingredients: components["schemas"]["IngredientRequest"][];
             categories?: null | components["schemas"]["RecipeCategory"][];
         };
+        GenerateRecipeImageRequest: {
+            title: string;
+            ingredients: components["schemas"]["IngredientRequest"][];
+            instructions?: null | string;
+        };
         /** Format: binary */
         IFormFile: string;
         ImportRecipeFromLinkRequest: {
@@ -873,6 +989,8 @@ export interface components {
         };
         /** @enum {unknown} */
         RecipeCategory: "Meat" | "Poultry" | "Fish" | "Shellfish" | "Vegetarian" | "Breakfast" | "Starter" | "MainCourse" | "Dessert" | "Snack" | "Baking" | "Side" | "Drink";
+        /** @enum {unknown} */
+        RecipeImageOrigin: "Photo" | "AiGenerated" | null;
         RecipeImportIngredientResponse: {
             name: string;
             /** Format: double */
@@ -903,9 +1021,12 @@ export interface components {
             ingredients: components["schemas"]["IngredientResponse"][];
             categories: components["schemas"]["RecipeCategory"][];
             imageUrl: null | string;
+            imageOrigin: null | components["schemas"]["RecipeImageOrigin"];
             /** Format: byte */
             version: string;
         };
+        /** Format: binary */
+        Stream: string;
         UpdateRecipeRequest: {
             title: string;
             description?: null | string;

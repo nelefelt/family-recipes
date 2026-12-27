@@ -29,8 +29,12 @@ Filling in a new **Recipe** from a photo of a recipe or a link to a recipe web p
 _Avoid_: Scan, AI import, auto-create
 
 **Recipe image**:
-The single photo that shows a **Recipe** on its card and detail page. A **Recipe** has at most one, and it can be added, replaced or removed without touching the rest of the **Recipe**.
+The single image that shows a **Recipe** on its card and detail page. A **Recipe** has at most one, and it can be added, replaced or removed without touching the rest of the **Recipe**. It is either a photo a **Family member** added or an **AI-generated image**, and the **Recipe** remembers which.
 _Avoid_: Picture, photo, thumbnail, attachment
+
+**AI-generated image**:
+A **Recipe image** that AI made from the **Recipe**'s title, ingredients and instructions, because a **Family member** asked for one. It shows what the dish might look like, not how it turned out, so the recipe page says it is AI-generated; the recipe cards do not. Replacing it with a photo removes that label.
+_Avoid_: AI photo, generated photo, fake image
 
 **Favourite**:
 A **Recipe** a **Family member** has marked so they can find it again quickly. It is private: only they see their own favourites, and marking or unmarking one tells no other family member anything, with no counts, names or notifications.

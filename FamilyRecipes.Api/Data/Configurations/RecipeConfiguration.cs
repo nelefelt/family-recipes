@@ -32,6 +32,11 @@ public class RecipeConfiguration : IEntityTypeConfiguration<Recipe>
         builder.Property(recipe => recipe.ImageBlobName)
             .HasMaxLength(200);
 
+        // Stored by name, like categories (ADR 0006), so the table stays readable.
+        builder.Property(recipe => recipe.ImageOrigin)
+            .HasConversion<string>()
+            .HasMaxLength(32);
+
         // SHA-256 of the create request.
         builder.Property(recipe => recipe.IdempotencyRequestHash)
             .HasMaxLength(32);

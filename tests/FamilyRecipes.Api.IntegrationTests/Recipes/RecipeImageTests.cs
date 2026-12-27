@@ -246,6 +246,100 @@ public sealed class RecipeImageTests(FamilyRecipesApiFactory factory) : Integrat
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    [Fact]
+    public async Task SetImage_WithAiGeneratedOrigin_StoresAndReturnsTheOrigin()
+    {
+        var (client, recipe) = await SeedOwnedRecipeAsync();
+
+        var body = await ReadRecipeAsync(
+            await PutImageAsync(client, recipe.Id, recipe.RowVersion, Png(10, 10), origin: "AiGenerated"));
+
+        Assert.Equal(RecipeImageOrigin.AiGenerated, body.ImageOrigin);
+        var stored = await FindRecipeAsync(recipe.Id);
+        Assert.Equal(RecipeImageOrigin.AiGenerated, stored!.ImageOrigin);
+        Assert.NotNull(stored.ImageBlobName);
+
+        var read = await client.GetFromJsonAsync<RecipeResponse>($"/api/recipes/{recipe.Id}", CancellationToken);
+        Assert.Equal(RecipeImageOrigin.AiGenerated, read!.ImageOrigin);
+    }
+
+    [Fact]
+    public async Task SetImage_WithoutOrigin_IsAPhoto()
+    {
+        var (client, recipe) = await SeedOwnedRecipeAsync();
+
+        var body = await ReadRecipeAsync(await PutImageAsync(client, recipe.Id, recipe.RowVersion, Png(10, 10)));
+
+        Assert.Equal(RecipeImageOrigin.Photo, body.ImageOrigin);
+        Assert.Equal(RecipeImageOrigin.Photo, (await FindRecipeAsync(recipe.Id))!.ImageOrigin);
+    }
+
+    [Fact]
+    public async Task SetImage_PhotoReplacingAnAiImage_MakesItAPhoto()
+    {
+        var (client, recipe) = await SeedOwnedRecipeAsync();
+        var aiImage = await ReadRecipeAsync(
+            await PutImageAsync(client, recipe.Id, recipe.RowVersion, Png(10, 10), origin: "AiGenerated"));
+
+        var body = await ReadRecipeAsync(await PutImageAsync(client, recipe.Id, aiImage.Version, Png(20, 20)));
+
+        Assert.Equal(RecipeImageOrigin.Photo, body.ImageOrigin);
+        Assert.Equal(RecipeImageOrigin.Photo, (await FindRecipeAsync(recipe.Id))!.ImageOrigin);
+    }
+
+    [Theory]
+    [InlineData("1")]
+    [InlineData("aigenerated")]
+    [InlineData("Drawing")]
+    public async Task SetImage_WithUnknownOrigin_ReturnsBadRequestAndStoresNothing(string origin)
+    {
+        var (client, recipe) = await SeedOwnedRecipeAsync();
+
+        var response = await PutImageAsync(client, recipe.Id, recipe.RowVersion, Png(10, 10), origin: origin);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var stored = await FindRecipeAsync(recipe.Id);
+        Assert.Null(stored!.ImageBlobName);
+        Assert.Null(stored.ImageOrigin);
+    }
+
+    [Fact]
+    public async Task RemoveImage_ClearsTheOrigin()
+    {
+        var (client, recipe) = await SeedOwnedRecipeAsync();
+        var withImage = await ReadRecipeAsync(
+            await PutImageAsync(client, recipe.Id, recipe.RowVersion, Png(10, 10), origin: "AiGenerated"));
+
+        var body = await ReadRecipeAsync(
+            await DeleteImageAsync(client, recipe.Id, Convert.ToBase64String(withImage.Version)));
+
+        Assert.Null(body.ImageOrigin);
+        Assert.Null((await FindRecipeAsync(recipe.Id))!.ImageOrigin);
+    }
+
+    [Fact]
+    public async Task GetRecipe_WithAnImageSavedBeforeOrigins_ReadsAsAPhoto()
+    {
+        var (client, recipe) = await SeedOwnedRecipeAsync();
+        await PutImageAsync(client, recipe.Id, recipe.RowVersion, Png(10, 10));
+        await ClearImageOriginAsync(recipe.Id);
+
+        var read = await client.GetFromJsonAsync<RecipeResponse>($"/api/recipes/{recipe.Id}", CancellationToken);
+
+        Assert.NotNull(read!.ImageUrl);
+        Assert.Equal(RecipeImageOrigin.Photo, read.ImageOrigin);
+    }
+
+    [Fact]
+    public async Task GetRecipe_WithoutImage_HasNoOrigin()
+    {
+        var (client, recipe) = await SeedOwnedRecipeAsync();
+
+        var read = await client.GetFromJsonAsync<RecipeResponse>($"/api/recipes/{recipe.Id}", CancellationToken);
+
+        Assert.Null(read!.ImageOrigin);
+    }
+
     private async Task<(HttpClient Client, Recipe Recipe)> SeedOwnedRecipeAsync()
     {
         var owner = await SeedUserAsync("user-a", "User A");
@@ -258,22 +352,27 @@ public sealed class RecipeImageTests(FamilyRecipesApiFactory factory) : Integrat
         int recipeId,
         byte[] version,
         byte[] file,
-        string contentType = "image/png") =>
-        PutImageAsync(client, recipeId, Convert.ToBase64String(version), file, contentType);
+        string contentType = "image/png",
+        string? origin = null) =>
+        PutImageAsync(client, recipeId, Convert.ToBase64String(version), file, contentType, origin);
 
     private static async Task<HttpResponseMessage> PutImageAsync(
         HttpClient client,
         int recipeId,
         string? versionHeader,
         byte[] file,
-        string contentType = "image/png")
+        string contentType = "image/png",
+        string? origin = null)
     {
         var fileContent = new ByteArrayContent(file);
         fileContent.Headers.ContentType = new MediaTypeHeaderValue(contentType);
-        using var request = new HttpRequestMessage(HttpMethod.Put, $"/api/recipes/{recipeId}/image")
+        var form = new MultipartFormDataContent { { fileContent, "image", "photo" } };
+        if (origin is not null)
         {
-            Content = new MultipartFormDataContent { { fileContent, "image", "photo" } }
-        };
+            form.Add(new StringContent(origin), "origin");
+        }
+
+        using var request = new HttpRequestMessage(HttpMethod.Put, $"/api/recipes/{recipeId}/image") { Content = form };
 
         if (versionHeader is not null)
         {

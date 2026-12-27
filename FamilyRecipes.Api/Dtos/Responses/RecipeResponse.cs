@@ -20,5 +20,8 @@ public class RecipeResponse
     // A read-only link that expires within two hours, or null without an image. Do not store it.
     public required string? ImageUrl { get; set; }
 
+    // Photo or AiGenerated when there is an image, so the recipe page can label an AI-generated one. Null without.
+    public required RecipeImageOrigin? ImageOrigin { get; set; }
+
     public required byte[] Version { get; set; }
 }

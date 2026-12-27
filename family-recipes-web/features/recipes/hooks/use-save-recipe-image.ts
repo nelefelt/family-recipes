@@ -23,7 +23,7 @@ export const useSaveRecipeImage = () => {
       const accessToken = await getAccessToken(instance, accounts);
 
       return change.kind === "set"
-        ? setRecipeImage(recipeId, version, change.image, accessToken)
+        ? setRecipeImage(recipeId, version, change.image, change.origin, accessToken)
         : removeRecipeImage(recipeId, version, accessToken);
     },
     onSuccess: async (recipe) => {

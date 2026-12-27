@@ -140,9 +140,46 @@ public sealed class RecipeImageProcessorTests
         await Assert.ThrowsAsync<InvalidRecipeImageException>(() => ProcessAsync(jpeg[..(jpeg.Length / 2)]));
     }
 
-    private async Task<byte[]> ProcessAsync(byte[] file)
+    // The preview of an AI-generated image (ADR 0008): lossless, so saving it later is its only lossy step.
+    [Fact]
+    public async Task ToLosslessWebpAsync_KeepsEveryPixelAndDropsMetadata()
     {
-        await using var output = await _sut.ToWebpAsync(new MemoryStream(file), TestContext.Current.CancellationToken);
+        var png = TwoColourImage(40, 20, SKEncodedImageFormat.Png);
+
+        var output = await ProcessAsync(png, lossless: true);
+
+        Assert.Equal("RIFF", Encoding.ASCII.GetString(output, 0, 4));
+        Assert.Equal("WEBP", Encoding.ASCII.GetString(output, 8, 4));
+        Assert.True(Contains(output, "VP8L"), "Expected a lossless VP8L chunk.");
+        Assert.False(Contains(output, "EXIF") || Contains(output, "XMP "), "No metadata chunks.");
+        using var result = SKBitmap.Decode(output);
+        Assert.Equal(SKColors.Red, result.GetPixel(0, 0));
+        Assert.Equal(SKColors.Blue, result.GetPixel(39, 19));
+    }
+
+    [Fact]
+    public async Task ToLosslessWebpAsync_ShrinksALargeImageLikeAnUpload()
+    {
+        var png = TwoColourImage(2048, 1024, SKEncodedImageFormat.Png);
+
+        using var result = SKBitmap.Decode(await ProcessAsync(png, lossless: true));
+
+        Assert.Equal(RecipeImageProcessor.MaxOutputSide, result.Width);
+        Assert.Equal(800, result.Height);
+    }
+
+    [Fact]
+    public async Task ToLosslessWebpAsync_RejectsAFileThatIsNotAnImage()
+    {
+        await Assert.ThrowsAsync<InvalidRecipeImageException>(() => ProcessAsync("not an image"u8.ToArray(), lossless: true));
+    }
+
+    private async Task<byte[]> ProcessAsync(byte[] file, bool lossless = false)
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var output = lossless
+            ? await _sut.ToLosslessWebpAsync(new MemoryStream(file), cancellationToken)
+            : await _sut.ToWebpAsync(new MemoryStream(file), cancellationToken);
         using var copy = new MemoryStream();
         await output.CopyToAsync(copy, TestContext.Current.CancellationToken);
         return copy.ToArray();

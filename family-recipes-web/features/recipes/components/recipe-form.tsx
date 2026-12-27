@@ -44,8 +44,9 @@ type RecipeFormProps = {
   errorAction?: ReactNode;
   // Rendered first, above the image. Recipe import uses it on the new-recipe form.
   intro?: ReactNode;
-  // Rendered first. Its state lives with the caller, so it survives when the form is remounted.
-  imageField?: ReactNode;
+  // Rendered first. Its state lives with the caller, so it survives when the form is remounted. getValues reads
+  // the form as it is right now, for an AI image of the recipe, without re-rendering on every keystroke.
+  imageField?: (getValues: () => RecipeFormValues) => ReactNode;
   // Locks every field, for example once the recipe is saved but its image is not.
   disabled?: boolean;
   onSubmit: (values: RecipeFormValues) => void;
@@ -70,6 +71,7 @@ export const RecipeForm = ({
     register,
     control,
     handleSubmit,
+    getValues,
     setValue,
     formState: { errors, isDirty, isSubmitted },
   } = useForm<RecipeFormValues>({
@@ -136,7 +138,7 @@ export const RecipeForm = ({
 
       <fieldset disabled={disabled} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
         {intro}
-        {imageField}
+        {imageField?.(getValues)}
 
         <section className="flex flex-col gap-4 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-border/50 sm:p-6">
           <div className="flex items-center gap-2.5">

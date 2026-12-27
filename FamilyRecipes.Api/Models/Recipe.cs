@@ -23,4 +23,7 @@ public class Recipe
 
     // Name of the recipe image in Blob Storage, or null without an image. Never a URL or a SAS token (ADR 0001).
     public string? ImageBlobName { get; set; }
+
+    // Set and cleared together with ImageBlobName, in the same update (ADR 0008). Null without an image.
+    public RecipeImageOrigin? ImageOrigin { get; set; }
 }

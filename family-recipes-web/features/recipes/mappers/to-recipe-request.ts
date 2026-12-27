@@ -1,3 +1,4 @@
+import type { GenerateRecipeImageRequest } from "@/features/recipes/api/generate-recipe-image";
 import { parseAmount } from "@/features/recipes/mappers/amount";
 import { removeEmptyInstructionSteps } from "@/features/recipes/mappers/instruction-steps";
 import type { RecipeFormValues } from "@/features/recipes/schemas/recipe-form-schema";
@@ -9,6 +10,19 @@ export function toCreateRecipeRequest(values: RecipeFormValues): CreateRecipeReq
 
 export function toUpdateRecipeRequest(values: RecipeFormValues, version: string): UpdateRecipeRequest {
   return { ...toRecipeRequest(values), version };
+}
+
+// What the image is made from: the form as it is right now, saved or not. Null until there is a title and an
+// ingredient, which the image cannot do without.
+export function toGenerateRecipeImageRequest(values: RecipeFormValues): GenerateRecipeImageRequest | null {
+  const { title, ingredients, instructions } = toRecipeRequest(values);
+  const named = ingredients.filter((ingredient) => ingredient.name !== "");
+
+  if (title === "" || named.length === 0) {
+    return null;
+  }
+
+  return { title, ingredients: named, instructions: instructions.trim() === "" ? null : instructions };
 }
 
 function toRecipeRequest(values: RecipeFormValues) {

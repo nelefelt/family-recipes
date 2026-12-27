@@ -32,6 +32,7 @@ const existingRecipe: RecipeResponse = {
   ingredients: [{ id: 1, name: "Pasta", amount: 250, unit: "g" }],
   categories: [],
   imageUrl: null,
+  imageOrigin: null,
   version: "AAAAAAAAB9E=",
 };
 

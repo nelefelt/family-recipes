@@ -1,5 +1,6 @@
 import { Leaf, ListOrdered } from "lucide-react";
 import { recipeCategoryLabels, sortRecipeCategories } from "@/features/recipes/categories";
+import { AiGeneratedTag } from "@/features/recipes/components/ai-generated-tag";
 import { RecipePhoto } from "@/features/recipes/components/recipe-photo";
 import { formatStoredIngredient } from "@/features/recipes/mappers/to-recipe-form-values";
 import type { RecipeResponse } from "@/features/recipes/types/recipe";
@@ -19,8 +20,10 @@ export const RecipeView = ({ recipe }: RecipeViewProps) => {
       {recipe.imageUrl ? (
         // The photo leads the page, so it loads right away. The height cap keeps the title in view on a
         // phone, and the box hides itself if the image fails to load.
-        <div className="aspect-[4/3] max-h-[min(56svh,30rem)] w-full not-has-[img]:hidden overflow-hidden rounded-3xl bg-surface shadow-sm ring-1 ring-border/50 sm:aspect-[16/9]">
+        <div className="relative aspect-[4/3] max-h-[min(56svh,30rem)] w-full not-has-[img]:hidden overflow-hidden rounded-3xl bg-surface shadow-sm ring-1 ring-border/50 sm:aspect-[16/9]">
           <RecipePhoto src={recipe.imageUrl} alt={recipe.title} loading="eager" fallback={null} />
+          {/* It shows what the dish might look like, not how it turned out. */}
+          {recipe.imageOrigin === "AiGenerated" ? <AiGeneratedTag /> : null}
         </div>
       ) : null}
       <header className="flex min-w-0 flex-col gap-3">

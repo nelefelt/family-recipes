@@ -133,6 +133,15 @@ public abstract class IntegrationTestBase(FamilyRecipesApiFactory factory) : IAs
                 .ToListAsync());
     }
 
+    // Clears a recipe's stored image origin, as rows saved before origins existed have none.
+    protected async Task ClearImageOriginAsync(int recipeId)
+    {
+        await UseDbContextAsync(dbContext =>
+            dbContext.Recipes
+                .Where(recipe => recipe.Id == recipeId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(recipe => recipe.ImageOrigin, (RecipeImageOrigin?)null)));
+    }
+
     // Reads every user currently stored.
     protected Task<List<User>> GetUsersAsync()
     {

@@ -1,5 +1,6 @@
 using FamilyRecipes.Api.Data;
 using FamilyRecipes.Api.IntegrationTests.Infrastructure;
+using FamilyRecipes.Api.RecipeImageGeneration;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -11,7 +12,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace FamilyRecipes.Api.E2EHost;
 
-// The real API with three replacements: the temporary database, Azurite for images, and TestAuthHandler instead of Entra.
+// The real API with four replacements: the temporary database, Azurite for images, TestAuthHandler instead of
+// Entra, and a fixed image instead of OpenAI.
 internal sealed class E2EApiFactory(string connectionString, string storageConnectionString) : WebApplicationFactory<Program>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -38,6 +40,9 @@ internal sealed class E2EApiFactory(string connectionString, string storageConne
                     options.DefaultForbidScheme = TestAuthHandler.SchemeName;
                 })
                 .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>(TestAuthHandler.SchemeName, _ => { });
+
+            services.RemoveAll<IRecipeImageGenerator>();
+            services.AddSingleton<IRecipeImageGenerator, E2ERecipeImageGenerator>();
         });
     }
 }

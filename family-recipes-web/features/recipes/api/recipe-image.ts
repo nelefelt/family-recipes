@@ -1,16 +1,19 @@
 import { apiClient } from "@/lib/api/client";
 import { RecipeRequestError } from "@/features/recipes/api/recipe-request-error";
-import type { RecipeResponse } from "@/features/recipes/types/recipe";
+import type { RecipeImageOrigin, RecipeResponse } from "@/features/recipes/types/recipe";
 
-// Adds or replaces the image. version is the recipe version the change is based on (ADR 0001).
+// Adds or replaces the image. version is the recipe version the change is based on (ADR 0001). origin is stored
+// together with the image, so replacing an AI-generated image with a photo also removes its label.
 export const setRecipeImage = async (
   recipeId: number,
   version: string,
   image: Blob,
+  origin: RecipeImageOrigin,
   accessToken: string,
 ): Promise<RecipeResponse> => {
   const formData = new FormData();
   formData.append("image", image, "recipe-image");
+  formData.append("origin", origin);
 
   const { data, error, response } = await apiClient
     .PUT("/api/recipes/{recipeId}/image", {

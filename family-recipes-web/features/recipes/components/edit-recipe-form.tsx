@@ -144,7 +144,7 @@ const EditRecipeFormContent = ({ initialRecipe }: EditRecipeFormContentProps) =>
   const reloadRecipe = useReloadRecipe(baseRecipe.id);
   const saveImageMutation = useSaveRecipeImage();
   // Outside the keyed form below, so a reload after a conflict keeps the chosen photo.
-  const imageSelection = useRecipeImageSelection(baseRecipe.imageUrl);
+  const imageSelection = useRecipeImageSelection(baseRecipe.imageUrl, baseRecipe.imageOrigin);
   // Set once the text is saved and only the image change is left. The form is then locked.
   const [savedRecipe, setSavedRecipe] = useState<RecipeResponse | null>(null);
   // Kept across a retry, so the message and the actions stay while the retry runs.
@@ -175,6 +175,8 @@ const EditRecipeFormContent = ({ initialRecipe }: EditRecipeFormContentProps) =>
   };
 
   const handleSubmit = (values: RecipeFormValues) => {
+    // Saved without an image still being generated, so the saved image stays as it was.
+    imageSelection.cancelGeneration();
     reloadRecipe.reset();
     updateRecipe.mutate(toUpdateRecipeRequest(values, baseRecipe.version), {
       onSuccess: (updatedRecipe) => {
@@ -224,7 +226,13 @@ const EditRecipeFormContent = ({ initialRecipe }: EditRecipeFormContentProps) =>
         defaultValues={toRecipeFormValues(baseRecipe)}
         disabled={savedRecipe !== null}
         onDirtyChange={setIsFormDirty}
-        imageField={<RecipeImageField selection={imageSelection} disabled={isSaving || savedRecipe !== null} />}
+        imageField={(getValues) => (
+          <RecipeImageField
+            selection={imageSelection}
+            getRecipeValues={getValues}
+            disabled={isSaving || savedRecipe !== null}
+          />
+        )}
         errorMessage={
           imageFailed
             ? `Ändringarna är sparade, men bilden kunde inte sparas. ${imageError.message}`

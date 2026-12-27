@@ -47,6 +47,7 @@ const recipe = (
   ingredients: ingredients.map((name, index) => ({ id: index + 1, name, amount: null, unit: null })),
   categories,
   imageUrl: null,
+  imageOrigin: null,
 });
 
 const anna: [number, string] = [1, "Anna"];
