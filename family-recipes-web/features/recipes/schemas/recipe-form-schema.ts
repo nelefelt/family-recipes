@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isRecipeCategory, type RecipeCategory } from "@/features/recipes/categories";
 import { parseAmount } from "@/features/recipes/mappers/amount";
 
 const ingredientSchema = z.object({
@@ -22,6 +23,8 @@ export const recipeFormSchema = z.object({
     .min(1, "Ange instruktioner.")
     .max(10000, "Instruktionerna får vara högst 10 000 tecken."),
   ingredients: z.array(ingredientSchema).min(1, "Lägg till minst en ingrediens."),
+  // Optional, any number. Chips are the only way to set them, so there is no message to show.
+  categories: z.array(z.custom<RecipeCategory>((value) => typeof value === "string" && isRecipeCategory(value))),
 });
 
 export type RecipeFormValues = z.infer<typeof recipeFormSchema>;

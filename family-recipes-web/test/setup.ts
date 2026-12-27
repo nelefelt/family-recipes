@@ -22,7 +22,22 @@ vi.mock("@azure/msal-react", async () => {
   };
 });
 
+// jsdom has no matchMedia. Every query is false, so components render their phone layout. A test can set
+// window.matchMedia itself to see the desktop one.
+const noMediaMatches = (query: string): MediaQueryList => ({
+  matches: false,
+  media: query,
+  onchange: null,
+  addEventListener: () => {},
+  removeEventListener: () => {},
+  addListener: () => {},
+  removeListener: () => {},
+  dispatchEvent: () => false,
+});
+window.matchMedia = noMediaMatches;
+
 afterEach(() => {
+  window.matchMedia = noMediaMatches;
   cleanup();
   server.resetHandlers();
 });

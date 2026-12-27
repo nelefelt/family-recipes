@@ -2,13 +2,17 @@
 
 import { ArrowLeft, CircleAlert } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { RecipeRequestError } from "@/features/recipes/api/recipe-request-error";
 import { DeleteRecipeButton, EditRecipeLink } from "@/features/recipes/components/recipe-actions";
 import { RecipeView } from "@/features/recipes/components/recipe-view";
 import { useRecipe } from "@/features/recipes/hooks/use-recipe";
+import { getListReturnHref, requestListScrollRestore } from "@/features/recipes/lib/recipe-list-return";
 import { useCurrentUser } from "@/features/users/hooks/use-current-user";
+
+// Where "Alla recept" leads is set before this page opens and does not change while it is open.
+const subscribeToNothing = () => () => {};
 
 interface RecipeDetailProps {
   recipeId: number;
@@ -18,6 +22,12 @@ export const RecipeDetail = ({ recipeId }: RecipeDetailProps) => {
   const { data: recipe, error, isPending, isRefetching, refetch } = useRecipe(recipeId);
   const { data: currentUser } = useCurrentUser();
   const isOwner = recipe !== undefined && currentUser?.id === recipe.createdByUserId;
+  // sessionStorage is only in the browser, so the server and the first render use the unfiltered list.
+  const listHref = useSyncExternalStore(
+    subscribeToNothing,
+    () => getListReturnHref(recipeId),
+    () => "/",
+  );
 
   let content: ReactNode;
 
@@ -77,8 +87,11 @@ export const RecipeDetail = ({ recipeId }: RecipeDetailProps) => {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex h-11 items-center justify-between gap-3">
+        {/* Back to the list with the search and filters it had, and its scroll position. */}
         <Link
-          href="/"
+          href={listHref}
+          scroll={false}
+          onClick={() => requestListScrollRestore(recipeId)}
           className="-ml-2.5 inline-flex h-11 items-center gap-1.5 rounded-full pr-3 pl-2.5 text-sm font-medium text-foreground outline-none transition-colors hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/40"
         >
           <ArrowLeft aria-hidden="true" className="size-4" />

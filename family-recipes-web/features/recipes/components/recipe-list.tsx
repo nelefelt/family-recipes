@@ -2,15 +2,38 @@
 
 import { ChefHat, CircleAlert, Plus } from "lucide-react";
 import Link from "next/link";
+import { useLayoutEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { RecipeCard } from "@/features/recipes/components/recipe-card";
 import { useRecipes } from "@/features/recipes/hooks/use-recipes";
+import { rememberListPosition, takeListScrollRestore } from "@/features/recipes/lib/recipe-list-return";
+import type { RecipeResponse } from "@/features/recipes/types/recipe";
 
 const skeletonCount = 3;
 const gridClassName = "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3";
 
-export const RecipeList = () => {
+type RecipeListProps = {
+  // The recipes the search and filters let through, in the order to show them. Null while loading.
+  results: RecipeResponse[] | null;
+  onClearSearch: () => void;
+};
+
+export const RecipeList = ({ results, onClearSearch }: RecipeListProps) => {
   const { data: recipes, error, isPending, isRefetching, refetch } = useRecipes();
+  const hasResults = results !== null;
+
+  // Back from a recipe through "Alla recept": once the cards are drawn, put the scroll position back.
+  useLayoutEffect(() => {
+    if (!hasResults) {
+      return;
+    }
+
+    const scrollY = takeListScrollRestore();
+
+    if (scrollY !== null) {
+      window.scrollTo(0, scrollY);
+    }
+  }, [hasResults]);
 
   if (isPending) {
     return (
@@ -77,12 +100,29 @@ export const RecipeList = () => {
     );
   }
 
+  if (results !== null && results.length === 0) {
+    return (
+      <div className="flex flex-col items-center gap-4 rounded-3xl bg-card px-6 py-10 text-center shadow-sm ring-1 ring-border/50">
+        <h3 className="font-heading text-2xl font-medium tracking-tight text-foreground">Inga recept matchar</h3>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onClearSearch}
+          className="h-11 rounded-full px-5 text-sm font-semibold text-primary"
+        >
+          Rensa sökning och filter
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <ul className={gridClassName}>
-      {recipes.map((recipe) => (
+      {(results ?? recipes).map((recipe) => (
         <li key={recipe.id}>
           <Link
             href={`/recipes/${recipe.id}`}
+            onClick={() => rememberListPosition(recipe.id)}
             aria-labelledby={`recipe-title-${recipe.id}`}
             className="group block h-full rounded-3xl outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
           >

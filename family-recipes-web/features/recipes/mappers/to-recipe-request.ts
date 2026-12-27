@@ -21,6 +21,8 @@ function toRecipeRequest(values: RecipeFormValues) {
       amount: toNullableAmount(ingredient.amount),
       unit: toNullableText(ingredient.unit),
     })),
+    // Always sent, also when empty: on an update, leaving it out would keep the categories the recipe had.
+    categories: values.categories,
   };
 }
 

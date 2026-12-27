@@ -73,6 +73,7 @@ describe("EditRecipeForm", () => {
       description: null,
       instructions: "Koka pastan",
       ingredients: [{ name: "Pasta", amount: 250, unit: "g" }],
+      categories: [],
       version: existingRecipe.version,
     });
     expect(queryClient.getQueryData<RecipeResponse>(recipeKeys.detail(recipeId))?.title).toBe("Ny titel");
@@ -257,5 +258,31 @@ describe("EditRecipeForm", () => {
 
     expect(await screen.findByText(/Den senaste versionen kunde inte hämtas/)).toBeInTheDocument();
     expect(screen.getByLabelText("Titel")).toHaveValue("Min ändring");
+  });
+
+  it("shows the recipe's categories as chosen and sends the changed list, also when it is empty", async () => {
+    const storedRecipe: RecipeResponse = { ...existingRecipe, categories: ["Fish", "MainCourse"] };
+    const sentCategories: unknown[] = [];
+    server.use(
+      http.put(`${apiBaseUrl}/api/users/me`, () => HttpResponse.json(currentUser)),
+      http.get(recipeUrl, () => HttpResponse.json(storedRecipe)),
+      http.put(recipeUrl, async ({ request }) => {
+        sentCategories.push(((await request.json()) as UpdateRecipeRequest).categories);
+        return HttpResponse.json(storedRecipe);
+      }),
+    );
+    const { user } = renderWithProviders(<EditRecipeForm recipeId={recipeId} />);
+
+    const fish = await screen.findByRole("button", { name: "Fisk" });
+    expect(fish).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Huvudrätt" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Kött" })).toHaveAttribute("aria-pressed", "false");
+
+    await user.click(fish);
+    await user.click(screen.getByRole("button", { name: "Huvudrätt" }));
+    await user.click(screen.getByRole("button", { name: "Spara" }));
+
+    await waitFor(() => expect(routerReplace).toHaveBeenCalledWith(`/recipes/${recipeId}`));
+    expect(sentCategories).toEqual([[]]);
   });
 });
