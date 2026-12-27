@@ -12,6 +12,9 @@ public class Recipe
     public DateTime UpdatedAt { get; set; }
     public ICollection<Ingredient> Ingredients { get; set; } = [];
 
+    // None for a recipe nobody has categorised, such as one written before categories existed.
+    public ICollection<RecipeCategoryAssignment> Categories { get; set; } = [];
+
     public byte[] RowVersion { get; set; } = [];
 
     public Guid? IdempotencyKey { get; set; }

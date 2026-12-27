@@ -12,8 +12,20 @@ _Avoid_: User, guest, member
 A dish a family member has written down, with ingredients and instructions. Only its creator can change or delete it.
 _Avoid_: Dish, entry
 
+**Category**:
+One label from a fixed list the family shares, such as fish or dessert, that says what kind of dish a **Recipe** is. Each belongs to either **Main ingredient** or **Dish type**. A **Recipe** can have any number of categories from each, including none, and family members cannot invent new ones.
+_Avoid_: Tag, label
+
+**Main ingredient**:
+The group of **Categories** that says what a dish is mainly built on, not every ingredient in it: meat, poultry, fish, shellfish or vegetarian. Vegetarian means no meat, poultry, fish or shellfish at all.
+_Avoid_: Protein, raw material
+
+**Dish type**:
+The group of **Categories** that says what kind of dish it is: breakfast, starter, main course, dessert, snack, baking, side or drink. Lunch and dinner are both a main course.
+_Avoid_: Meal, course, type
+
 **Recipe import**:
-Filling in a new **Recipe** from a photo of a recipe or a link to a recipe web page, translated into Swedish with Swedish kitchen measures. It only fills in the form: nothing is saved until the **Family member** reviews it and saves.
+Filling in a new **Recipe** from a photo of a recipe or a link to a recipe web page, translated into Swedish with Swedish kitchen measures, with suggested **Categories**. It only fills in the form: nothing is saved until the **Family member** reviews it, adjusts it and saves.
 _Avoid_: Scan, AI import, auto-create
 
 **Recipe image**:

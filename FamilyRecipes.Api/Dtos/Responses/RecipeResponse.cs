@@ -1,3 +1,5 @@
+using FamilyRecipes.Api.Models;
+
 namespace FamilyRecipes.Api.DTOs.Responses;
 
 public class RecipeResponse
@@ -11,6 +13,9 @@ public class RecipeResponse
     public required DateTime CreatedAt { get; set; }
     public required DateTime UpdatedAt { get; set; }
     public required IReadOnlyList<IngredientResponse> Ingredients { get; set; }
+
+    // In the enum's order. Empty when the recipe has none.
+    public required IReadOnlyList<RecipeCategory> Categories { get; set; }
 
     // A read-only link that expires within two hours, or null without an image. Do not store it.
     public required string? ImageUrl { get; set; }

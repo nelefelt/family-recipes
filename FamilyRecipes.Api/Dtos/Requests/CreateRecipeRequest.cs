@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using FamilyRecipes.Api.Models;
 
 namespace FamilyRecipes.Api.DTOs.Requests;
 
@@ -18,4 +19,7 @@ public class CreateRecipeRequest
     [Required]
     [MinLength(1)]
     public required IReadOnlyList<IngredientRequest> Ingredients { get; set; }
+
+    // Optional. Missing or empty means no categories. A category given twice counts once.
+    public IReadOnlyList<RecipeCategory>? Categories { get; set; }
 }

@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using FamilyRecipes.Api.DTOs.Responses;
 using FamilyRecipes.Api.IntegrationTests.Infrastructure;
+using FamilyRecipes.Api.Models;
 using FamilyRecipes.Api.RecipeImport;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -32,7 +33,8 @@ public sealed class RecipeImportTests(FamilyRecipesApiFactory factory) : Integra
             null,
             [new ReadIngredient("Vetemjöl", 2.5m, "dl"), new ReadIngredient("Salt, efter smak", null, null)],
             ["Vispa ihop allt.", "Stek i smör."],
-            ["Mängden mjölk gick inte att läsa. Fyll i den själv."]);
+            ["Mängden mjölk gick inte att läsa. Fyll i den själv."],
+            [RecipeCategory.Dessert, RecipeCategory.Breakfast]);
         await using var app = CreateApp();
         using var client = app.CreateAuthenticatedClient("user-a", "User A");
 
@@ -46,6 +48,7 @@ public sealed class RecipeImportTests(FamilyRecipesApiFactory factory) : Integra
         Assert.Equal(2.5m, body.Ingredients[0].Amount);
         Assert.Null(body.Ingredients[1].Amount);
         Assert.Single(body.Warnings);
+        Assert.Equal([RecipeCategory.Breakfast, RecipeCategory.Dessert], body.Categories);
         Assert.Equal(Jpeg, Assert.Single(_reader.LastImages!).Data);
         Assert.Empty(await GetUsersAsync());
     }
@@ -157,7 +160,7 @@ public sealed class RecipeImportTests(FamilyRecipesApiFactory factory) : Integra
     [Fact]
     public async Task ImportFromImage_WhenThePhotoHoldsNoRecipe_Returns422NoRecipeFound()
     {
-        _reader.Result = new ReadRecipe(false, null, null, [], [], ["Bilden visar inget recept."]);
+        _reader.Result = new ReadRecipe(false, null, null, [], [], ["Bilden visar inget recept."], []);
         await using var app = CreateApp();
         using var client = app.CreateAuthenticatedClient("user-a", "User A");
 
@@ -205,7 +208,7 @@ public sealed class RecipeImportTests(FamilyRecipesApiFactory factory) : Integra
     private sealed class FakeRecipeReader : IRecipeReader
     {
         public ReadRecipe Result { get; set; } =
-            new(true, "Pannkakor", null, [new ReadIngredient("Mjölk", 6, "dl")], ["Vispa ihop allt."], []);
+            new(true, "Pannkakor", null, [new ReadIngredient("Mjölk", 6, "dl")], ["Vispa ihop allt."], [], []);
 
         public RecipeImportFailure? Failure { get; set; }
 

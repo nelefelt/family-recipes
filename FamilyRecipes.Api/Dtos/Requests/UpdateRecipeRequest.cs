@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using FamilyRecipes.Api.Models;
 
 namespace FamilyRecipes.Api.DTOs.Requests;
 
@@ -18,6 +19,10 @@ public class UpdateRecipeRequest
     [Required]
     [MinLength(1)]
     public required IReadOnlyList<IngredientRequest> Ingredients { get; set; }
+
+    // Replaces the recipe's categories; empty removes them all. Missing leaves them as they are, so a client
+    // that does not know about categories cannot wipe them when it saves. A category given twice counts once.
+    public IReadOnlyList<RecipeCategory>? Categories { get; set; }
 
     [Required]
     public required byte[] Version { get; set; }

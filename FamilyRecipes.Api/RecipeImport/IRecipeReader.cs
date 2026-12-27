@@ -1,3 +1,5 @@
+using FamilyRecipes.Api.Models;
+
 namespace FamilyRecipes.Api.RecipeImport;
 
 // Reads a recipe from photos or a link. ClaudeRecipeReader in the app, a fake in the tests.
@@ -27,6 +29,7 @@ public sealed record ReadRecipe(
     string? Description,
     IReadOnlyList<ReadIngredient> Ingredients,
     IReadOnlyList<string> Steps,
-    IReadOnlyList<string> Warnings);
+    IReadOnlyList<string> Warnings,
+    IReadOnlyList<RecipeCategory> Categories);
 
 public sealed record ReadIngredient(string Name, decimal? Amount, string? Unit);

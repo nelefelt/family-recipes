@@ -87,6 +87,30 @@ public abstract class IntegrationTestBase(FamilyRecipesApiFactory factory) : IAs
                 .ToListAsync());
     }
 
+    // Gives an existing recipe these categories, as rows in RecipeCategories.
+    protected async Task SeedCategoriesAsync(int recipeId, params RecipeCategory[] categories)
+    {
+        await UseDbContextAsync(async dbContext =>
+        {
+            dbContext.Set<RecipeCategoryAssignment>().AddRange(categories.Select(category =>
+                new RecipeCategoryAssignment { RecipeId = recipeId, Category = category }));
+            return await dbContext.SaveChangesAsync();
+        });
+    }
+
+    // Reads the categories stored for one recipe, in the enum's order.
+    protected async Task<List<RecipeCategory>> GetCategoriesAsync(int recipeId)
+    {
+        var categories = await UseDbContextAsync(dbContext =>
+            dbContext.Set<RecipeCategoryAssignment>()
+                .AsNoTracking()
+                .Where(assignment => assignment.RecipeId == recipeId)
+                .Select(assignment => assignment.Category)
+                .ToListAsync());
+
+        return categories.Order().ToList();
+    }
+
     // Reads every user currently stored.
     protected Task<List<User>> GetUsersAsync()
     {

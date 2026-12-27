@@ -25,6 +25,7 @@ public static class RecipeMapper
             CreatedAt = recipe.CreatedAt,
             UpdatedAt = recipe.UpdatedAt,
             Ingredients = recipe.Ingredients.Select(ingredient => ingredient.ToResponse()).ToList(),
+            Categories = recipe.Categories.Select(assignment => assignment.Category).Order().ToList(),
             ImageUrl = imageUrl?.AbsoluteUri,
             Version = recipe.RowVersion
         };

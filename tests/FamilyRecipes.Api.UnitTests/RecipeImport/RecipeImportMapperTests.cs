@@ -1,3 +1,4 @@
+using FamilyRecipes.Api.Models;
 using FamilyRecipes.Api.RecipeImport;
 
 namespace FamilyRecipes.Api.UnitTests.RecipeImport;
@@ -70,6 +71,15 @@ public sealed class RecipeImportMapperTests
     }
 
     [Fact]
+    public void ToResponse_ReturnsEachSuggestedCategoryOnceInTheEnumsOrder()
+    {
+        var response = RecipeImportMapper.ToResponse(Recipe(categories:
+            [RecipeCategory.MainCourse, RecipeCategory.Shellfish, RecipeCategory.Fish, RecipeCategory.MainCourse]));
+
+        Assert.Equal([RecipeCategory.Fish, RecipeCategory.Shellfish, RecipeCategory.MainCourse], response.Categories);
+    }
+
+    [Fact]
     public void IsEmpty_WithOnlyWarnings_IsTrue()
     {
         var response = RecipeImportMapper.ToResponse(Recipe(title: null, ingredients: [], steps: [], warnings: ["Bilden är suddig."]));
@@ -82,12 +92,14 @@ public sealed class RecipeImportMapperTests
         string? description = null,
         IReadOnlyList<ReadIngredient>? ingredients = null,
         IReadOnlyList<string>? steps = null,
-        IReadOnlyList<string>? warnings = null) =>
+        IReadOnlyList<string>? warnings = null,
+        IReadOnlyList<RecipeCategory>? categories = null) =>
         new(
             RecipeFound: true,
             title,
             description,
             ingredients ?? [new ReadIngredient("Mjölk", 6, "dl")],
             steps ?? ["Vispa ihop allt."],
-            warnings ?? []);
+            warnings ?? [],
+            categories ?? []);
 }

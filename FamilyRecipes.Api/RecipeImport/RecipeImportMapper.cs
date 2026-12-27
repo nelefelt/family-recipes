@@ -32,6 +32,7 @@ public static class RecipeImportMapper
             Ingredients = ingredients,
             Instructions = string.Join("\n", steps),
             Warnings = recipe.Warnings.Select(OneLine).OfType<string>().Distinct().ToList(),
+            Categories = recipe.Categories.Distinct().Order().ToList(),
         };
     }
 

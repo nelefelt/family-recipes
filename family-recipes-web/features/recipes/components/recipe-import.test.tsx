@@ -33,6 +33,7 @@ const pancakes: RecipeImportResponse = {
   ],
   instructions: "Vispa ihop allt.\nStek i smör.",
   warnings: ["Fyll i mängden mjölk."],
+  categories: [],
 };
 
 const openImport = async (user: UserEvent) => {
