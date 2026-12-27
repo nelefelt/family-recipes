@@ -10,7 +10,7 @@ import { isRetryableImageError } from "@/features/recipes/api/recipe-image";
 import { RecipeRequestError } from "@/features/recipes/api/recipe-request-error";
 import { ImageSaveFailedActions } from "@/features/recipes/components/image-save-failed-actions";
 import { RecipeForm } from "@/features/recipes/components/recipe-form";
-import { RecipeFormPageHeader, SaveRecipeButton } from "@/features/recipes/components/recipe-form-page-header";
+import { RecipeFormPageHeader, RecipeFormSaveBar, SaveRecipeButton } from "@/features/recipes/components/recipe-form-page-header";
 import { RecipeImageField } from "@/features/recipes/components/recipe-image-field";
 import { useRecipe } from "@/features/recipes/hooks/use-recipe";
 import { useRecipeImageSelection } from "@/features/recipes/hooks/use-recipe-image-selection";
@@ -60,7 +60,7 @@ export const EditRecipeForm = ({ recipeId }: EditRecipeFormProps) => {
       <EditRecipeLayout recipeId={recipeId}>
         <div
           role="alert"
-          className="flex flex-col items-start gap-3 rounded-2xl border border-destructive/15 bg-destructive/5 px-4 py-4 text-sm text-destructive"
+          className="flex flex-col items-start gap-3 rounded-2xl border border-destructive/15 bg-destructive-surface px-4 py-4 text-sm text-destructive"
         >
           <p className="flex items-start gap-2.5">
             <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
@@ -111,17 +111,19 @@ const formId = "edit-recipe-form";
 interface EditRecipeLayoutProps {
   recipeId: number;
   action?: ReactNode;
+  hasUnsavedChanges?: boolean;
   children: ReactNode;
 }
 
 // The header is shown in every state, so the back link is always there. Only the form gets a save button.
-const EditRecipeLayout = ({ recipeId, action, children }: EditRecipeLayoutProps) => (
+const EditRecipeLayout = ({ recipeId, action, hasUnsavedChanges, children }: EditRecipeLayoutProps) => (
   <>
     <RecipeFormPageHeader
       title="Redigera recept"
       backHref={`/recipes/${recipeId}`}
       backLabel="Tillbaka till receptet"
       action={action}
+      hasUnsavedChanges={hasUnsavedChanges}
     />
     {children}
   </>
@@ -147,6 +149,7 @@ const EditRecipeFormContent = ({ initialRecipe }: EditRecipeFormContentProps) =>
   const [savedRecipe, setSavedRecipe] = useState<RecipeResponse | null>(null);
   // Kept across a retry, so the message and the actions stay while the retry runs.
   const [imageError, setImageError] = useState<Error | null>(null);
+  const [isFormDirty, setIsFormDirty] = useState(false);
   const hasConflict = updateRecipe.error instanceof RecipeRequestError && updateRecipe.error.status === 409;
 
   const finish = (recipe: RecipeResponse, imageSkipped = false) => {
@@ -200,23 +203,27 @@ const EditRecipeFormContent = ({ initialRecipe }: EditRecipeFormContentProps) =>
     });
   };
 
+  const saveButtonProps = {
+    formId,
+    isPending: isSaving,
+    // A save during a reload would send the old version, and the reload would then reset the save.
+    disabled: reloadRecipe.isPending || savedRecipe !== null,
+  };
+  const hasUnsavedChanges =
+    savedRecipe === null && !updateRecipe.isSuccess && (isFormDirty || imageSelection.change.kind !== "unchanged");
+
   return (
     <EditRecipeLayout
       recipeId={baseRecipe.id}
-      action={
-        <SaveRecipeButton
-          formId={formId}
-          isPending={isSaving}
-          // A save during a reload would send the old version, and the reload would then reset the save.
-          disabled={reloadRecipe.isPending || savedRecipe !== null}
-        />
-      }
+      action={<SaveRecipeButton {...saveButtonProps} />}
+      hasUnsavedChanges={hasUnsavedChanges}
     >
       <RecipeForm
         key={baseRecipe.version}
         id={formId}
         defaultValues={toRecipeFormValues(baseRecipe)}
         disabled={savedRecipe !== null}
+        onDirtyChange={setIsFormDirty}
         imageField={<RecipeImageField selection={imageSelection} disabled={isSaving || savedRecipe !== null} />}
         errorMessage={
           imageFailed
@@ -247,6 +254,9 @@ const EditRecipeFormContent = ({ initialRecipe }: EditRecipeFormContentProps) =>
         }
         onSubmit={handleSubmit}
       />
+      <RecipeFormSaveBar>
+        <SaveRecipeButton {...saveButtonProps} placement="bottom" />
+      </RecipeFormSaveBar>
     </EditRecipeLayout>
   );
 };

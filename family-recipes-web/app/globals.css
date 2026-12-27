@@ -11,7 +11,10 @@
   --font-mono: var(--font-dm-sans);
   --font-heading: var(--font-newsreader);
   --color-primary-hover: var(--primary-hover);
-  --color-warm: var(--warm);
+  --color-surface: var(--surface);
+  --color-success: var(--success);
+  --color-success-surface: var(--success-surface);
+  --color-destructive-surface: var(--destructive-surface);
   --color-attention: var(--attention);
   --color-attention-surface: var(--attention-surface);
   --color-attention-border: var(--attention-border);
@@ -54,44 +57,65 @@
 }
 
 :root {
-  --background: #f7f5ef;
-  --foreground: #20251f;
-  --card: #ffffff;
-  --card-foreground: #20251f;
+  /* Palette. Food photos bring the colour; the interface stays green, white and stone. */
+  --background: #f8f8f5; /* Warm White */
+  --foreground: #202620; /* Charcoal */
+  --card: #ffffff; /* Pure White: cards, forms, dialogs */
+  --card-foreground: #202620;
   --popover: #ffffff;
-  --popover-foreground: #20251f;
-  --primary: #344d3d;
-  --primary-hover: #293e31;
+  --popover-foreground: #202620;
+  --primary: #16382c; /* Deep Forest */
+  --primary-hover: #0e281f;
   --primary-foreground: #ffffff;
-  --secondary: #e4ebe2;
-  --secondary-foreground: #20251f;
-  --muted: #e4ebe2;
-  --muted-foreground: #70766d;
-  --accent: #e4ebe2;
-  --accent-foreground: #20251f;
-  --warm: #c96a4b;
-  /* Needs a look, nothing went wrong: a honey yellow. Red (destructive) is only for real errors. */
-  --attention: #9a6a06;
-  --attention-surface: #fbf3dc;
-  --attention-border: #ecd9a2;
-  --destructive: #b42318;
-  --border: #e4e2da;
-  --input: #e4e2da;
-  --ring: #344d3d;
-  --chart-1: #344d3d;
-  --chart-2: #e4ebe2;
-  --chart-3: #c96a4b;
-  --chart-4: #70766d;
-  --chart-5: #20251f;
+  --secondary: #e8efea; /* Soft Sage: highlighted surfaces, icon backgrounds */
+  --secondary-foreground: #16382c;
+  --muted: #e8efea;
+  --muted-foreground: #626a63; /* Muted Gray: 5.3:1 on Warm White, 4.9:1 on Soft Stone */
+  --accent: #e8efea;
+  --accent-foreground: #16382c;
+  --surface: #f1f2ef; /* Soft Stone: secondary surfaces and image placeholders */
+  --success: #276443;
+  --success-surface: #eaf3ec;
+  /* Needs a look, nothing went wrong. Red (destructive) is only for real errors. */
+  --attention: #8a6118;
+  --attention-surface: #fff6e0;
+  --attention-border: #efdcaa;
+  --destructive: #a13333;
+  --destructive-surface: #fceeee;
+  --border: #e2e5e0; /* Mist: card edges and dividers */
+  /* Form field edges need 3:1 against the white card and dialog they sit on (WCAG 1.4.11). Mist is too
+     faint for that. #8f968f reaches 3.03:1, the softest edge that still passes. */
+  --input: #8f968f;
+  --ring: #16382c;
+  --chart-1: #16382c;
+  --chart-2: #e8efea;
+  --chart-3: #276443;
+  --chart-4: #626a63;
+  --chart-5: #202620;
   --radius: 0.75rem;
   --sidebar: #ffffff;
-  --sidebar-foreground: #20251f;
-  --sidebar-primary: #344d3d;
+  --sidebar-foreground: #202620;
+  --sidebar-primary: #16382c;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e4ebe2;
-  --sidebar-accent-foreground: #20251f;
-  --sidebar-border: #e4e2da;
-  --sidebar-ring: #344d3d;
+  --sidebar-accent: #e8efea;
+  --sidebar-accent-foreground: #16382c;
+  --sidebar-border: #e2e5e0;
+  --sidebar-ring: #16382c;
+}
+
+/* The save bar at the bottom of the recipe forms on a phone (RecipeFormSaveBar). */
+@media (width < 40rem) {
+  /* A field reached by Tab, Next on the keyboard or a validation error scrolls to above the bar. */
+  html:has([data-recipe-save-bar]) {
+    scroll-padding-bottom: 6rem;
+  }
+
+  /* While a text field has focus the on-screen keyboard is up: the bar steps aside so it covers nothing. */
+  html:has(:is(input:not([type="file"]), textarea):focus) [data-recipe-save-bar] {
+    opacity: 0;
+    translate: 0 100%;
+    pointer-events: none;
+  }
 }
 
 @layer base {

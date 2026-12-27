@@ -60,7 +60,7 @@ const chooseImage = async (user: UserEvent, container: HTMLElement) => {
 
 const fillNewRecipe = async (user: UserEvent) => {
   await user.type(screen.getByLabelText("Titel"), "Lasagne");
-  await user.type(screen.getByLabelText("Ingrediens"), "Pasta");
+  await user.type(screen.getByLabelText("Ingrediens 1"), "Pasta");
   await user.type(screen.getByLabelText("Steg 1"), "Koka pastan");
 };
 

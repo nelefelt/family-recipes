@@ -1,17 +1,14 @@
 import { z } from "zod";
-
-const positiveDecimalPattern = /^\d+([.,]\d+)?$/;
-
-const isPositiveDecimal = (value: string) => {
-  if (!positiveDecimalPattern.test(value)) {
-    return false;
-  }
-
-  return Number(value.replace(",", ".")) > 0;
-};
+import { parseAmount } from "@/features/recipes/mappers/amount";
 
 const ingredientSchema = z.object({
-  amount: z.string().trim().refine((value) => value === "" || isPositiveDecimal(value), "Ange en giltig mängd."),
+  amount: z
+    .string()
+    .trim()
+    .refine(
+      (value) => value === "" || parseAmount(value) !== null,
+      "Skriv mängden som en siffra, till exempel 2, 1,5 eller 1 1/2.",
+    ),
   unit: z.string().trim().max(50, "Enheten får vara högst 50 tecken."),
   name: z.string().trim().min(1, "Ange en ingrediens.").max(200, "Ingrediensen får vara högst 200 tecken."),
 });

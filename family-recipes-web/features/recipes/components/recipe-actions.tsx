@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleAlert, Ellipsis, Loader2, Pencil, Trash2 } from "lucide-react";
+import { CircleAlert, Loader2, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -15,25 +15,30 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { useDeleteRecipe } from "@/features/recipes/hooks/use-delete-recipe";
 import { toastTitleMaxLength, truncateText } from "@/lib/truncate-text";
 
-interface RecipeActionsProps {
+interface DeleteRecipeButtonProps {
   recipeId: number;
   recipeTitle: string;
 }
 
-const menuItemClassName = "h-11 cursor-pointer gap-2.5 rounded-xl px-3 text-[15px] font-medium";
+// Editing is what an owner does most, so it sits in the top bar as one tap instead of inside a menu.
+export const EditRecipeLink = ({ recipeId }: { recipeId: number }) => (
+  <Link
+    href={`/recipes/${recipeId}/edit`}
+    className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-card pr-4.5 pl-4 text-[15px] font-semibold text-primary shadow-sm ring-1 ring-border/70 outline-none transition-[background-color,scale] hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/40 active:scale-95 motion-reduce:transition-none"
+  >
+    <Pencil aria-hidden="true" className="size-4" />
+    Redigera
+  </Link>
+);
+
 const dialogButtonClassName = "h-12 w-full rounded-2xl text-[15px] font-semibold";
 
-export const RecipeActions = ({ recipeId, recipeTitle }: RecipeActionsProps) => {
+// Deleting is rare and cannot be undone, so it sits at the end of the recipe, away from the everyday actions,
+// and always asks first.
+export const DeleteRecipeButton = ({ recipeId, recipeTitle }: DeleteRecipeButtonProps) => {
   const router = useRouter();
   const deleteRecipeMutation = useDeleteRecipe();
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
@@ -65,31 +70,14 @@ export const RecipeActions = ({ recipeId, recipeTitle }: RecipeActionsProps) => 
 
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          aria-label="Hantera recept"
-          className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-card text-foreground shadow-sm ring-1 ring-border/70 outline-none transition-all hover:bg-secondary/60 focus-visible:ring-3 focus-visible:ring-ring/40 active:scale-95 data-[state=open]:bg-secondary data-[state=open]:ring-primary/25"
-        >
-          <Ellipsis aria-hidden="true" className="size-5" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" sideOffset={8} className="w-56 rounded-2xl p-1.5 shadow-lg">
-          <DropdownMenuItem asChild className={menuItemClassName}>
-            <Link href={`/recipes/${recipeId}/edit`}>
-              <Pencil aria-hidden="true" className="size-[18px]" />
-              Redigera recept
-            </Link>
-          </DropdownMenuItem>
-          <DropdownMenuSeparator className="my-1" />
-          <DropdownMenuItem
-            variant="destructive"
-            className={menuItemClassName}
-            onSelect={() => setIsConfirmOpen(true)}
-          >
-            <Trash2 aria-hidden="true" className="size-[18px]" />
-            Radera recept
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <button
+        type="button"
+        onClick={() => setIsConfirmOpen(true)}
+        className="flex h-14 w-full cursor-pointer items-center justify-center gap-2.5 rounded-3xl bg-card text-[15px] font-semibold text-destructive shadow-sm ring-1 ring-border/50 outline-none transition-[background-color,scale] hover:bg-destructive-surface focus-visible:ring-3 focus-visible:ring-destructive/30 active:scale-[0.99] motion-reduce:transition-none"
+      >
+        <Trash2 aria-hidden="true" className="size-[18px]" />
+        Radera recept
+      </button>
 
       <AlertDialog open={isConfirmOpen} onOpenChange={handleOpenChange}>
         <AlertDialogContent
@@ -100,7 +88,7 @@ export const RecipeActions = ({ recipeId, recipeTitle }: RecipeActionsProps) => 
           className="w-[calc(100%-2rem)] max-w-sm gap-5 rounded-3xl p-6 data-[size=default]:max-w-sm sm:data-[size=default]:max-w-sm"
         >
           <AlertDialogHeader className="place-items-center gap-2 text-center sm:group-data-[size=default]/alert-dialog-content:place-items-center sm:group-data-[size=default]/alert-dialog-content:text-center">
-            <div className="mb-2 flex size-14 items-center justify-center rounded-2xl bg-destructive/10 text-destructive">
+            <div className="mb-2 flex size-14 items-center justify-center rounded-2xl bg-destructive-surface text-destructive">
               <Trash2 aria-hidden="true" className="size-6" />
             </div>
             <AlertDialogTitle className="line-clamp-3 w-full font-heading text-2xl leading-tight font-medium tracking-tight wrap-anywhere">
@@ -112,7 +100,7 @@ export const RecipeActions = ({ recipeId, recipeTitle }: RecipeActionsProps) => 
           {deleteRecipeMutation.error ? (
             <p
               role="alert"
-              className="flex items-start gap-2.5 rounded-2xl border border-destructive/15 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+              className="flex items-start gap-2.5 rounded-2xl border border-destructive/15 bg-destructive-surface px-4 py-3 text-sm text-destructive"
             >
               <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
               {deleteRecipeMutation.error.message}

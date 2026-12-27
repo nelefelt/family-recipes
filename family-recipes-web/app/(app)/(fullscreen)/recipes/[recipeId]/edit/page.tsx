@@ -14,7 +14,7 @@ export default async function EditRecipePage({ params }: EditRecipePageProps) {
   }
 
   return (
-    <main className="mx-auto flex w-full min-w-0 max-w-lg flex-1 flex-col px-4 pb-10 sm:px-6 sm:pb-16">
+    <main className="mx-auto flex w-full min-w-0 max-w-lg flex-1 flex-col px-4 pb-2 sm:px-6 sm:pb-16">
       <EditRecipeForm recipeId={id} />
     </main>
   );

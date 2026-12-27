@@ -83,6 +83,41 @@ describe("EditRecipeForm", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Ny titel" })).toBeInTheDocument();
   });
 
+  it("saves untouched ingredients exactly as they were and reads only the edited line again", async () => {
+    // As one line this is "1 nypa stor salt", which would be read as unit "nypa" and name "stor salt".
+    const storedRecipe: RecipeResponse = {
+      ...existingRecipe,
+      ingredients: [
+        { id: 1, name: "salt", amount: 1, unit: "nypa stor" },
+        { id: 2, name: "Pasta", amount: 250, unit: "g" },
+      ],
+    };
+    let requestBody: UpdateRecipeRequest | undefined;
+    server.use(
+      http.put(`${apiBaseUrl}/api/users/me`, () => HttpResponse.json(currentUser)),
+      http.get(recipeUrl, () => HttpResponse.json(storedRecipe)),
+      http.put(recipeUrl, async ({ request }) => {
+        requestBody = (await request.json()) as UpdateRecipeRequest;
+        return HttpResponse.json(storedRecipe);
+      }),
+    );
+    const { user } = renderWithProviders(<EditRecipeForm recipeId={recipeId} />);
+
+    const secondLine = await screen.findByLabelText("Ingrediens 2");
+    expect(screen.getByLabelText("Ingrediens 1")).toHaveValue("1 nypa stor salt");
+    expect(secondLine).toHaveValue("250 g Pasta");
+
+    await user.clear(secondLine);
+    await user.type(secondLine, "300 g Pasta");
+    await user.click(screen.getByRole("button", { name: "Spara" }));
+
+    await waitFor(() => expect(routerReplace).toHaveBeenCalledWith(`/recipes/${recipeId}`));
+    expect(requestBody?.ingredients).toEqual([
+      { name: "salt", amount: 1, unit: "nypa stor" },
+      { name: "Pasta", amount: 300, unit: "g" },
+    ]);
+  });
+
   it("keeps the unsaved changes and the original version when the recipe is refetched in the background", async () => {
     let storedRecipe = existingRecipe;
     let requestBody: UpdateRecipeRequest | undefined;

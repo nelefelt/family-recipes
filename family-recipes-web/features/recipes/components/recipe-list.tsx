@@ -22,7 +22,7 @@ export const RecipeList = () => {
             aria-hidden="true"
             className="overflow-hidden rounded-3xl bg-card shadow-sm ring-1 ring-border/50"
           >
-            <div className="aspect-[16/9] animate-pulse bg-secondary/70" />
+            <div className="aspect-[16/9] animate-pulse bg-surface" />
             <div className="flex flex-col gap-3 p-5">
               <div className="h-6 w-2/3 animate-pulse rounded-lg bg-muted" />
               <div className="h-4 w-full animate-pulse rounded-lg bg-muted" />
@@ -38,7 +38,7 @@ export const RecipeList = () => {
     return (
       <div
         role="alert"
-        className="flex flex-col items-start gap-3 rounded-2xl border border-destructive/15 bg-destructive/5 px-4 py-4 text-sm text-destructive"
+        className="flex flex-col items-start gap-3 rounded-2xl border border-destructive/15 bg-destructive-surface px-4 py-4 text-sm text-destructive"
       >
         <p className="flex items-start gap-2.5">
           <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />

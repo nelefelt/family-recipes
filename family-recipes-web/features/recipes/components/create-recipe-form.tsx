@@ -17,7 +17,7 @@ import { isRetryableImageError } from "@/features/recipes/api/recipe-image";
 import { RecipeRequestError } from "@/features/recipes/api/recipe-request-error";
 import { ImageSaveFailedActions } from "@/features/recipes/components/image-save-failed-actions";
 import { RecipeForm } from "@/features/recipes/components/recipe-form";
-import { RecipeFormPageHeader, SaveRecipeButton } from "@/features/recipes/components/recipe-form-page-header";
+import { RecipeFormPageHeader, RecipeFormSaveBar, SaveRecipeButton } from "@/features/recipes/components/recipe-form-page-header";
 import { RecipeImageField } from "@/features/recipes/components/recipe-image-field";
 import { RecipeImportCard } from "@/features/recipes/components/recipe-import-card";
 import { RecipeImportDialog } from "@/features/recipes/components/recipe-import-dialog";
@@ -130,6 +130,17 @@ export const CreateRecipeForm = () => {
   };
 
   const isSaving = createRecipeMutation.isPending || saveImageMutation.isPending;
+  const saveButtonProps = {
+    formId,
+    isPending: isSaving,
+    // Stays disabled once the recipe is saved, also while the app goes back to the start page.
+    disabled: savedRecipe !== null || createRecipeMutation.isSuccess,
+  };
+  // Once the recipe is saved there is nothing left to lose, even if its image still fails.
+  const hasUnsavedChanges =
+    savedRecipe === null &&
+    !createRecipeMutation.isSuccess &&
+    (isFormDirty || hasImported || imageSelection.change.kind !== "unchanged");
 
   return (
     <>
@@ -137,14 +148,8 @@ export const CreateRecipeForm = () => {
         title="Nytt recept"
         backHref="/"
         backLabel="Tillbaka till recept"
-        action={
-          <SaveRecipeButton
-            formId={formId}
-            isPending={isSaving}
-            // Stays disabled once the recipe is saved, also while the app goes back to the start page.
-            disabled={savedRecipe !== null || createRecipeMutation.isSuccess}
-          />
-        }
+        hasUnsavedChanges={hasUnsavedChanges}
+        action={<SaveRecipeButton {...saveButtonProps} />}
       />
       <RecipeForm
         key={formKey}
@@ -177,6 +182,9 @@ export const CreateRecipeForm = () => {
         }
         onSubmit={handleSubmit}
       />
+      <RecipeFormSaveBar>
+        <SaveRecipeButton {...saveButtonProps} placement="bottom" />
+      </RecipeFormSaveBar>
       <RecipeImportDialog open={isImportOpen} onOpenChange={setIsImportOpen} onImported={handleImported} />
       <AlertDialog open={isReplaceConfirmOpen} onOpenChange={setIsReplaceConfirmOpen}>
         <AlertDialogContent>

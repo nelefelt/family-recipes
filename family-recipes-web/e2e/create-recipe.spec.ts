@@ -2,8 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 const expectRecipeDetails = async (page: Page, title: string) => {
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
-  await expect(page.getByText("Pasta", { exact: true })).toBeVisible();
-  await expect(page.getByText("250 g", { exact: true })).toBeVisible();
+  await expect(page.getByText("250 g Pasta", { exact: true })).toBeVisible();
   await expect(page.getByText("Koka pastan", { exact: true })).toBeVisible();
 };
 
@@ -17,13 +16,11 @@ test("creates a recipe that is still there after a reload", async ({ page }) => 
     .getByRole("link", { name: "Nytt recept" })
     .click();
 
-  // exact: true, because "Ingrediens" would otherwise also match the "Ta bort ingrediens" button.
+  // exact: true, because "Ingrediens 1" would otherwise also match the "Ta bort ingrediens 1" button.
   await page.getByLabel("Titel", { exact: true }).fill(title);
-  await page.getByLabel("Ingrediens", { exact: true }).fill("Pasta");
-  await page.getByLabel("Mängd", { exact: true }).fill("250");
-  await page.getByLabel("Enhet", { exact: true }).fill("g");
+  await page.getByLabel("Ingrediens 1", { exact: true }).fill("250 g Pasta");
   await page.getByLabel("Steg 1", { exact: true }).fill("Koka pastan");
-  await page.getByRole("button", { name: "Spara" }).click();
+  await page.getByRole("button", { name: "Spara", exact: true }).click();
 
   // The toast is shown when the API has answered, so the recipe has been saved.
   await expect(page.getByText("Receptet har skapats")).toBeVisible();

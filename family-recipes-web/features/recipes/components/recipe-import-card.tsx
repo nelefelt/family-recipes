@@ -18,7 +18,7 @@ export const RecipeImportCard = ({ onStart, warnings, onDismissWarnings }: Recip
   >
     {warnings === null ? (
       <div className="flex items-center gap-2.5">
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary/70 text-primary">
+        <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
           <Sparkles aria-hidden="true" className="size-[18px]" />
         </div>
         <div className="flex min-w-0 flex-col">

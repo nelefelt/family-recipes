@@ -1,6 +1,9 @@
 "use client";
 
+import { Plus, Trash2 } from "lucide-react";
 import { useLayoutEffect, useRef, type ChangeEvent, type KeyboardEvent } from "react";
+import { Button } from "@/components/ui/button";
+import { editableRowClassName, editableRowListClassName } from "@/features/recipes/components/field-styles";
 
 type InstructionStepsInputProps = {
   value: string;
@@ -15,7 +18,13 @@ type PendingFocus = {
   caret: number;
 };
 
-export const InstructionStepsInput = ({ value, onChange, onBlur, invalid, describedBy }: InstructionStepsInputProps) => {
+export const InstructionStepsInput = ({
+  value,
+  onChange,
+  onBlur,
+  invalid,
+  describedBy,
+}: InstructionStepsInputProps) => {
   const steps = value.split(/\r?\n/);
   const stepRefs = useRef<(HTMLTextAreaElement | null)[]>([]);
   const pendingFocusRef = useRef<PendingFocus | null>(null);
@@ -77,36 +86,79 @@ export const InstructionStepsInput = ({ value, onChange, onBlur, invalid, descri
     }
   };
 
+  const removeStep = (index: number) => {
+    if (steps.length === 1) {
+      replaceSteps([""], { index: 0, caret: 0 });
+      return;
+    }
+
+    const nextIndex = Math.max(0, index - 1);
+    const nextSteps = steps.filter((_, stepIndex) => stepIndex !== index);
+    replaceSteps(nextSteps, { index: nextIndex, caret: nextSteps[nextIndex].length });
+  };
+
+  const addStep = () => {
+    // An empty last step is reused instead of adding another empty one under it.
+    if (steps.at(-1)?.trim() === "") {
+      replaceSteps(steps, { index: steps.length - 1, caret: 0 });
+      return;
+    }
+
+    replaceSteps([...steps, ""], { index: steps.length, caret: 0 });
+  };
+
   return (
-    <ol
-      data-invalid={invalid || undefined}
-      className="flex flex-col gap-2 rounded-xl bg-background/70 px-3 py-3 transition-colors focus-within:bg-card focus-within:ring-2 focus-within:ring-primary/20 data-invalid:ring-2 data-invalid:ring-destructive/30"
-    >
-      {steps.map((step, index) => (
-        <li key={index} className="flex items-start gap-3">
-          <span
-            aria-hidden="true"
-            className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-primary"
-          >
-            {index + 1}
-          </span>
-          <textarea
-            ref={(element) => {
-              stepRefs.current[index] = element;
-            }}
-            rows={1}
-            value={step}
-            aria-label={`Steg ${index + 1}`}
-            aria-invalid={invalid}
-            aria-describedby={describedBy}
-            placeholder={steps.length === 1 ? "Beskriv första steget" : undefined}
-            onChange={(event) => handleStepChange(index, event)}
-            onKeyDown={(event) => handleStepKeyDown(index, event)}
-            onBlur={onBlur}
-            className="min-h-8 w-full min-w-0 resize-none bg-transparent py-1 text-sm leading-relaxed text-foreground outline-none field-sizing-content placeholder:text-muted-foreground/50"
-          />
-        </li>
-      ))}
-    </ol>
+    <div className="flex flex-col gap-3">
+      <ol className={editableRowListClassName}>
+        {steps.map((step, index) => (
+          <li key={index} className="py-1">
+            <div data-invalid={invalid || undefined} className={editableRowClassName}>
+              <div className="flex items-start gap-3">
+                <span
+                  aria-hidden="true"
+                  className="mt-2 flex size-7 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-primary"
+                >
+                  {index + 1}
+                </span>
+                <textarea
+                  ref={(element) => {
+                    stepRefs.current[index] = element;
+                  }}
+                  rows={1}
+                  value={step}
+                  aria-label={`Steg ${index + 1}`}
+                  aria-invalid={invalid}
+                  aria-describedby={describedBy}
+                  placeholder={steps.length === 1 ? "Beskriv första steget" : undefined}
+                  onChange={(event) => handleStepChange(index, event)}
+                  onKeyDown={(event) => handleStepKeyDown(index, event)}
+                  onBlur={onBlur}
+                  // 16px text, so iOS does not zoom in when a step gets focus. Long steps wrap.
+                  className="min-h-11 w-full min-w-0 resize-none bg-transparent py-2.5 text-base leading-6 text-foreground outline-none field-sizing-content placeholder:text-muted-foreground"
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  aria-label={`Ta bort steg ${index + 1}`}
+                  onClick={() => removeStep(index)}
+                  className="-mr-2 size-11 shrink-0 rounded-full text-muted-foreground/70 hover:bg-destructive-surface hover:text-destructive"
+                >
+                  <Trash2 aria-hidden="true" className="size-[18px]" />
+                </Button>
+              </div>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <Button
+        type="button"
+        variant="ghost"
+        onClick={addStep}
+        className="h-12 w-full rounded-full border-2 border-dashed border-primary/25 bg-card text-primary transition-colors hover:border-primary/35 hover:bg-secondary/40 hover:text-primary"
+      >
+        <Plus aria-hidden="true" />
+        Lägg till steg
+      </Button>
+    </div>
   );
 };
