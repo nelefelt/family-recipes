@@ -216,6 +216,10 @@ jobs:
       - name: Apply EF migrations
         env:
           ConnectionStrings__DefaultConnection: "Server=tcp:${{ vars.AZURE_SQL_SERVER }}.database.windows.net,1433;Database=${{ vars.AZURE_SQL_DATABASE }};Authentication=Active Directory Default;Encrypt=True"
+          # Use only the az CLI sign-in from azure/login (the deploy identity, via OIDC). Without this,
+          # DefaultAzureCredential tries managed identity first; on some hosted runners IMDS answers 401,
+          # which Azure.Identity treats as a hard failure and the chain stops before the CLI credential.
+          AZURE_TOKEN_CREDENTIALS: AzureCliCredential
         run: |
           chmod +x artifacts/efbundle
           ./artifacts/efbundle --connection "$ConnectionStrings__DefaultConnection"
@@ -240,9 +244,38 @@ jobs:
           app-name: ${{ vars.AZURE_WEB_APP_NAME }}
           package: artifacts/web
 
+      # After a zip deploy App Service restarts the container and waits for its warm-up probe,
+      # which takes about 2-3 minutes on B1. Poll every 10 s, stop as soon as the app is ready,
+      # and give up after 5 minutes for both checks together.
       - name: Smoke test
+        env:
+          API_HEALTH_URL: ${{ vars.AZURE_API_BASE_URL }}/health
+          WEB_URL: ${{ vars.AZURE_WEB_BASE_URL }}/
         run: |
-          curl --fail --retry 8 --retry-all-errors --retry-delay 5 \
-            "${{ vars.AZURE_API_BASE_URL }}/health"
-          curl --fail --retry 8 --retry-all-errors --retry-delay 5 \
-            "${{ vars.AZURE_WEB_BASE_URL }}/"
+          deadline=$((SECONDS + 300))
+
+          wait_for() {
+            local name="$1" url="$2" expected_body="$3"
+            local attempt=0 status="" curl_exit=0 body
+            body=$(mktemp)
+            while :; do
+              attempt=$((attempt + 1))
+              curl_exit=0
+              status=$(curl --silent --show-error --max-time 20 --output "$body" --write-out '%{http_code}' "$url") || curl_exit=$?
+              if [ "$status" = "200" ] && { [ -z "$expected_body" ] || grep -q "$expected_body" "$body"; }; then
+                echo "$name ready: HTTP 200 after $attempt attempt(s), ${SECONDS}s into the smoke test."
+                return 0
+              fi
+              echo "$name not ready (attempt $attempt, ${SECONDS}s): HTTP ${status:-none}, curl exit $curl_exit"
+              if [ "$SECONDS" -ge "$deadline" ]; then
+                echo "::error title=Smoke test failed::$name did not answer HTTP 200 within 5 minutes ($url). Last: HTTP ${status:-none}, curl exit $curl_exit."
+                echo "Last response body (first 1000 bytes):"
+                head -c 1000 "$body"; echo
+                return 1
+              fi
+              sleep 10
+            done
+          }
+
+          wait_for "API /health" "$API_HEALTH_URL" "Healthy"
+          wait_for "Web /" "$WEB_URL" ""

@@ -87,7 +87,11 @@ Workflows: `.github/workflows/ci.yml`, `.github/workflows/rollback.yml`.
 
 Deploy order: open runner IP on SQL firewall → `efbundle` → delete firewall rule → zip-deploy API → zip-deploy web → smoke `GET {AZURE_API_BASE_URL}/health` and `GET {AZURE_WEB_BASE_URL}/`. A red smoke test means the job failed; the new zip may already be on the apps.
 
+The smoke test polls every 10 seconds and stops as soon as both answer 200, for at most 5 minutes in total. A zip deploy restarts the API container, and App Service waits for its warm-up probe, which has taken 100–110 seconds on B1. Until then `/health` answers 500. Do not shorten the window below that.
+
 `package` dummy connection string for `dotnet ef migrations bundle` is CI-only (efbundle still needs a connection string at build). Production connection is injected at migrate time.
+
+`efbundle` signs in with `Authentication=Active Directory Default` and `AZURE_TOKEN_CREDENTIALS=AzureCliCredential`, so it uses only the az CLI session that `azure/login` opened for the deploy identity. Without that variable, `DefaultAzureCredential` tries managed identity first. On some hosted runners the metadata endpoint answers 401, Azure.Identity treats that as a hard failure, and the chain stops before the CLI credential (deploys of #41 and #45). Keep the variable on the migration step only. The API at runtime still uses its system-assigned identity.
 
 E2E uses a fake sign-in, enabled only by `E2E_BUILD=1` in `family-recipes-web/playwright.config.ts`. That build goes to `.next-e2e` and is never uploaded. `package` fails if the marker `e2e-fake-auth` is found in `artifacts/web`.
 
