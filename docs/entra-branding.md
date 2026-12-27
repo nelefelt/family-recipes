@@ -123,4 +123,12 @@ Read everything back with `GET .../branding/localizations` to check or export it
 
 Microsoft filters the uploaded CSS before the page uses it. Only simple hook selectors with pseudo-classes survive. Rules with `:has()`, `+`, `>`, attribute selectors or `::placeholder` are dropped without any error, even though the CDN file still contains them. To see what actually applies, list the rules in the page's custom stylesheet in DevTools.
 
+**Known limitations (accepted, checked 2026-12-27).** The filter drops the following rules in `custom.css`, so Microsoft's defaults show instead:
+- The placeholder colour (`::placeholder`).
+- The disabled primary button colour (`[disabled]`).
+- The footer item and debug "…" styling. Those rules mix in descendant selectors.
+- The `[role="heading"]` half of the title rule. `.ext-title` still gives the title its serif.
+
+Function, keyboard use and the overall look are unaffected, and we deliberately do not work around the filter. The rules stay in the file because they are harmless and would take effect if Microsoft ever loosens the filter. The file avoids speculative workarounds; the single exception is the button row's `bottom` offset, which the filter does keep.
+
 Sources (read 2026-12-27): [Customize hosted page branding](https://learn.microsoft.com/entra/external-id/customers/how-to-customize-branding-customers), [CSS reference](https://learn.microsoft.com/entra/fundamentals/reference-company-branding-css-template), [Customize the browser language](https://learn.microsoft.com/entra/external-id/customers/how-to-customize-languages-customers), [Update organizationalBranding](https://learn.microsoft.com/graph/api/organizationalbranding-update).
