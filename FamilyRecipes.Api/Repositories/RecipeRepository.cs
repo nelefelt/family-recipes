@@ -33,6 +33,11 @@ public class RecipeRepository(AppDbContext dbContext) : IRecipeRepository
             .FirstOrDefaultAsync(recipe => recipe.Id == id, cancellationToken);
     }
 
+    public Task<bool> ExistsAsync(int id, CancellationToken cancellationToken)
+    {
+        return dbContext.Recipes.AnyAsync(recipe => recipe.Id == id, cancellationToken);
+    }
+
     public Task<Recipe?> GetByIdForUpdateAsync(int id, CancellationToken cancellationToken)
     {
         return dbContext.Recipes

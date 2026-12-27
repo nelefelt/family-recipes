@@ -6,6 +6,7 @@ import {
   hasSearchOrFilters,
   listRecipeCreators,
   parseRecipeSearchParams,
+  recipesInView,
   searchRecipes,
   toRecipeSearchParams,
   withKnownCreators,
@@ -166,6 +167,7 @@ describe("URL parameters", () => {
     const params = new URLSearchParams("q=lax citron&category=MainCourse&category=Fish&createdBy=3&createdBy=12");
 
     expect(parseRecipeSearchParams(params)).toEqual({
+      view: "recipes",
       text: "lax citron",
       categories: ["Fish", "MainCourse"],
       createdBy: [3, 12],
@@ -177,7 +179,13 @@ describe("URL parameters", () => {
       "category=Lunch&category=fish&category=&category=Fish&category=Fish&createdBy=0&createdBy=-1&createdBy=abc&createdBy=2.5&createdBy=99999999999&createdBy=7&createdBy=7&sort=new",
     );
 
-    expect(parseRecipeSearchParams(params)).toEqual({ text: "", categories: ["Fish"], createdBy: [7] });
+    expect(parseRecipeSearchParams(params)).toEqual({
+      view: "recipes",
+      text: "",
+      categories: ["Fish"],
+      createdBy: [7],
+    });
+    expect(parseRecipeSearchParams(new URLSearchParams("view=xyz")).view).toBe("recipes");
     expect(parseRecipeSearchParams(new URLSearchParams(""))).toEqual(emptyRecipeSearchCriteria);
   });
 
@@ -189,10 +197,45 @@ describe("URL parameters", () => {
     expect(toRecipeSearchParams(criteria({ text: "  " })).toString()).toBe("");
   });
 
+  it("writes the Favoriter view first and leaves the default list of all recipes out", () => {
+    const written = criteria({ view: "favorites", text: "lax" });
+
+    expect(toRecipeSearchParams(written).toString()).toBe("view=favorites&q=lax");
+    expect(parseRecipeSearchParams(toRecipeSearchParams(written))).toEqual(written);
+    expect(toRecipeSearchParams(criteria({ view: "recipes" })).toString()).toBe("");
+  });
+
   it("drops family members who have no recipes", () => {
     const creators = [{ id: 1, name: "Anna" }];
 
     expect(withKnownCreators(criteria({ createdBy: [1, 42] }), creators).createdBy).toEqual([1]);
+  });
+});
+
+describe("views", () => {
+  it("starts the Favoriter view from the favourites only, in the order of the recipes", () => {
+    const salmon = recipe("Lax");
+    const cake = recipe("Kladdkaka");
+    const soup = recipe("Soppa");
+
+    expect(recipesInView([salmon, cake, soup], "favorites", [soup.id, salmon.id])).toEqual([salmon, soup]);
+    expect(recipesInView([salmon, cake, soup], "recipes", [soup.id])).toEqual([salmon, cake, soup]);
+  });
+
+  it("leaves out favourite ids whose recipe is gone", () => {
+    const salmon = recipe("Lax");
+
+    expect(recipesInView([salmon], "favorites", [salmon.id, 9999])).toEqual([salmon]);
+  });
+
+  it("searches and filters within the view", () => {
+    const salmon = recipe("Ugnsbakad lax", { categories: ["Fish"] });
+    const salmonSoup = recipe("Laxsoppa", { categories: ["Fish"] });
+    const cake = recipe("Kladdkaka", { categories: ["Dessert"] });
+    const favorites = recipesInView([salmon, salmonSoup, cake], "favorites", [salmonSoup.id, cake.id]);
+
+    expect(searchRecipes(favorites, criteria({ view: "favorites", text: "lax" }))).toEqual([salmonSoup]);
+    expect(hasSearchOrFilters(criteria({ view: "favorites" }))).toBe(false);
   });
 });
 

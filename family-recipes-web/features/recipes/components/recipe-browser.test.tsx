@@ -1,16 +1,19 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apiBaseUrl } from "@/features/auth/lib/auth-config";
 import { RecipeBrowser } from "@/features/recipes/components/recipe-browser";
 import type { RecipeResponse } from "@/features/recipes/types/recipe";
+import { deferred, serveFavoritesApi } from "@/test/fake-favorites-api";
 import { renderWithProviders } from "@/test/render-with-providers";
 import { server } from "@/test/server";
 
-const { toastInfo } = vi.hoisted(() => ({ toastInfo: vi.fn() }));
+const { toastShow, toastError } = vi.hoisted(() => ({ toastShow: vi.fn(), toastError: vi.fn() }));
 
-vi.mock("sonner", () => ({ toast: { info: toastInfo } }));
+vi.mock("sonner", () => ({ toast: Object.assign(toastShow, { error: toastError }) }));
+
+type UndoToast = { action: { label: string; onClick: () => void } };
 
 // The real useSearchParams needs the Next.js router. This reads the same URL the hook writes to.
 vi.mock("next/navigation", () => ({
@@ -66,8 +69,10 @@ const cardTitles = () =>
 
 describe("RecipeBrowser", () => {
   beforeEach(() => {
-    toastInfo.mockClear();
+    toastShow.mockClear();
+    toastError.mockClear();
     window.history.replaceState(null, "", "/");
+    serveFavoritesApi();
   });
 
   it("narrows the list as the user types, shows the count and keeps the text in the URL", async () => {
@@ -177,17 +182,124 @@ describe("RecipeBrowser", () => {
     expect(cardTitles()).toEqual(["Kladdkaka"]);
   });
 
-  it("says favourites are coming and keeps Recept selected", async () => {
+  it("switches to Favoriter and keeps the search, which then applies within the favourites", async () => {
     serveRecipes(familyRecipes);
+    serveFavoritesApi([1, 3]);
     const { user } = renderBrowser();
+    await screen.findByText("Ugnsbakad lax");
+    await user.type(screen.getByRole("searchbox", { name: "Sök recept" }), "a");
 
     await user.click(screen.getByRole("button", { name: "Favoriter" }));
 
-    expect(toastInfo).toHaveBeenCalledWith(
-      "Favoriter kommer snart",
-      expect.objectContaining({ id: "coming-soon-favorites" }),
-    );
+    expect(screen.getByRole("button", { name: "Favoriter" })).toHaveAttribute("aria-pressed", "true");
+    expect(cardTitles()).toEqual(["Kladdkaka", "Ugnsbakad lax"]);
+    expect(screen.getByRole("searchbox", { name: "Sök recept" })).toHaveValue("a");
+    expect(window.location.search).toBe("?view=favorites&q=a");
+
+    await user.click(screen.getByRole("button", { name: "Recept" }));
+    expect(cardTitles()).toHaveLength(4);
+    expect(window.location.search).toBe("?q=a");
+  });
+
+  it("marks a recipe from its card without opening it", async () => {
+    serveRecipes(familyRecipes);
+    const api = serveFavoritesApi();
+    const { user } = renderBrowser();
+    await screen.findByText("Ugnsbakad lax");
+
+    await user.click(screen.getByRole("button", { name: "Favorit: Kladdkaka" }));
+
+    expect(screen.getByRole("button", { name: "Favorit: Kladdkaka" })).toHaveAttribute("aria-pressed", "true");
+    expect(window.location.pathname).toBe("/");
+    await waitFor(() => expect([...api.stored]).toEqual([3]));
+  });
+
+  it("shows Inga favoriter än, and Visa alla recept goes to every recipe without search or filters", async () => {
+    window.history.replaceState(null, "", "/?view=favorites&q=lax&category=Fish");
+    serveRecipes(familyRecipes);
+    const { user } = renderBrowser();
+
+    expect(await screen.findByRole("heading", { name: "Inga favoriter än" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Visa alla recept" }));
+
+    expect(cardTitles()).toHaveLength(4);
     expect(screen.getByRole("button", { name: "Recept" })).toHaveAttribute("aria-pressed", "true");
-    await waitFor(() => expect(cardTitles()).toHaveLength(4));
+    expect(screen.getByRole("searchbox", { name: "Sök recept" })).toHaveValue("");
+    expect(window.location.search).toBe("");
+  });
+
+  it("says when no favourite matches, and clearing keeps the Favoriter view", async () => {
+    window.history.replaceState(null, "", "/?view=favorites&category=Dessert");
+    serveRecipes(familyRecipes);
+    serveFavoritesApi([1]);
+    const { user } = renderBrowser();
+
+    expect(await screen.findByRole("heading", { name: "Inga favoriter matchar" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Rensa sökning och filter" }));
+
+    expect(cardTitles()).toEqual(["Ugnsbakad lax"]);
+    expect(window.location.search).toBe("?view=favorites");
+  });
+
+  it("takes an unmarked recipe out of Favoriter at once, and Ångra brings it back before the removal has answered", async () => {
+    window.history.replaceState(null, "", "/?view=favorites");
+    serveRecipes(familyRecipes);
+    const api = serveFavoritesApi([1, 3]);
+    const removal = deferred();
+    api.queueOutcome({ until: removal.promise });
+    const { user, queryClient } = renderBrowser();
+    await screen.findByText("Kladdkaka");
+
+    await user.click(screen.getByRole("button", { name: "Favorit: Kladdkaka" }));
+
+    expect(cardTitles()).toEqual(["Ugnsbakad lax"]);
+    expect(screen.getByRole("link", { name: "Ugnsbakad lax" })).toHaveFocus();
+    expect(toastShow).toHaveBeenCalledWith(
+      "Borttagen från favoriter",
+      expect.objectContaining({ description: "Kladdkaka", duration: 6000 }),
+    );
+
+    const [, undoToast] = toastShow.mock.calls[0] as [string, UndoToast];
+    expect(undoToast.action.label).toBe("Ångra");
+    act(() => undoToast.action.onClick());
+    // Back at once, while the removal is still waiting for its answer.
+    await waitFor(() => expect(cardTitles()).toEqual(["Kladdkaka", "Ugnsbakad lax"]));
+    expect(api.writes).toEqual(["DELETE 3"]);
+
+    removal.resolve();
+    await waitFor(() => {
+      expect(queryClient.isMutating()).toBe(0);
+      expect(queryClient.isFetching()).toBe(0);
+    });
+    expect(api.writes).toEqual(["DELETE 3", "PUT 3"]);
+    expect(cardTitles()).toEqual(["Kladdkaka", "Ugnsbakad lax"]);
+    expect([...api.stored].sort()).toEqual([1, 3]);
+  });
+
+  it("shows no Ångra when a recipe is unmarked in the Recept view", async () => {
+    serveRecipes(familyRecipes);
+    serveFavoritesApi([3]);
+    const { user } = renderBrowser();
+    await screen.findByText("Kladdkaka");
+
+    await user.click(screen.getByRole("button", { name: "Favorit: Kladdkaka" }));
+
+    expect(cardTitles()).toHaveLength(4);
+    expect(toastShow).not.toHaveBeenCalled();
+  });
+
+  it("offers to try again when the favourites cannot be fetched", async () => {
+    window.history.replaceState(null, "", "/?view=favorites");
+    serveRecipes(familyRecipes);
+    server.use(
+      http.get(`${apiBaseUrl}/api/users/me/favorites`, () => new HttpResponse(null, { status: 500 }), { once: true }),
+    );
+    const { user } = renderBrowser();
+
+    expect(await screen.findByText("Favoriterna kunde inte hämtas. Försök igen.")).toBeInTheDocument();
+    serveFavoritesApi([2]);
+    await user.click(screen.getByRole("button", { name: "Försök igen" }));
+
+    expect(await screen.findByText("Räkpasta")).toBeInTheDocument();
   });
 });

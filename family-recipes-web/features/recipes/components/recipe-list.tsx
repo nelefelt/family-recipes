@@ -1,26 +1,80 @@
 "use client";
 
-import { ChefHat, CircleAlert, Plus } from "lucide-react";
+import { ChefHat, CircleAlert, Heart, Plus } from "lucide-react";
 import Link from "next/link";
-import { useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
+import { FavoriteButton } from "@/features/favorites/components/favorite-button";
 import { RecipeCard } from "@/features/recipes/components/recipe-card";
 import { useRecipes } from "@/features/recipes/hooks/use-recipes";
 import { rememberListPosition, takeListScrollRestore } from "@/features/recipes/lib/recipe-list-return";
+import type { RecipeView } from "@/features/recipes/search/recipe-search";
 import type { RecipeResponse } from "@/features/recipes/types/recipe";
 
 const skeletonCount = 3;
 const gridClassName = "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3";
 
 type RecipeListProps = {
+  view: RecipeView;
   // The recipes the search and filters let through, in the order to show them. Null while loading.
   results: RecipeResponse[] | null;
+  // In the Favoriter view: whether the member has any favourite at all, before search and filters.
+  hasFavorites: boolean;
+  // Only in the Favoriter view, which cannot show anything without the favourites.
+  favoritesError: Error | null;
+  onRetryFavorites: () => void;
+  isRetryingFavorites: boolean;
+  // Only in the Favoriter view, where an unmarked recipe leaves the list.
+  onUnfavorite?: (recipe: RecipeResponse) => void;
   onClearSearch: () => void;
+  onShowAllRecipes: () => void;
 };
 
-export const RecipeList = ({ results, onClearSearch }: RecipeListProps) => {
+// Where focus goes after a recipe leaves the Favoriter view: the card that takes its place, or the empty state.
+type FocusAfterRemoval = { recipeId: number | null };
+
+export const RecipeList = ({
+  view,
+  results,
+  hasFavorites,
+  favoritesError,
+  onRetryFavorites,
+  isRetryingFavorites,
+  onUnfavorite,
+  onClearSearch,
+  onShowAllRecipes,
+}: RecipeListProps) => {
   const { data: recipes, error, isPending, isRefetching, refetch } = useRecipes();
   const hasResults = results !== null;
+  const listRef = useRef<HTMLUListElement>(null);
+  const emptyHeadingRef = useRef<HTMLHeadingElement>(null);
+  const focusAfterRemoval = useRef<FocusAfterRemoval | null>(null);
+
+  // A removed card takes the focus with it, so a keyboard or screen reader user would land at the top of the
+  // page. Once the list has redrawn without it, move focus to the next card, or the previous one if it was the
+  // last, or the empty state's heading.
+  useEffect(() => {
+    const pending = focusAfterRemoval.current;
+
+    if (pending === null) {
+      return;
+    }
+
+    focusAfterRemoval.current = null;
+    const card =
+      pending.recipeId === null
+        ? null
+        : listRef.current?.querySelector<HTMLElement>(`[data-recipe-id="${pending.recipeId}"] a`);
+    (card ?? emptyHeadingRef.current)?.focus();
+  }, [results]);
+
+  const handleUnfavorite = (recipe: RecipeResponse) => {
+    const shown = results ?? [];
+    const index = shown.findIndex((candidate) => candidate.id === recipe.id);
+    const next = shown[index + 1] ?? shown[index - 1] ?? null;
+    focusAfterRemoval.current = { recipeId: next?.id ?? null };
+    onUnfavorite?.(recipe);
+  };
 
   // Back from a recipe through "Alla recept": once the cards are drawn, put the scroll position back.
   useLayoutEffect(() => {
@@ -57,7 +111,7 @@ export const RecipeList = ({ results, onClearSearch }: RecipeListProps) => {
     );
   }
 
-  if (error) {
+  if (error || favoritesError) {
     return (
       <div
         role="alert"
@@ -65,16 +119,44 @@ export const RecipeList = ({ results, onClearSearch }: RecipeListProps) => {
       >
         <p className="flex items-start gap-2.5">
           <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          {error.message}
+          {(error ?? favoritesError)?.message}
         </p>
         <Button
           type="button"
           variant="outline"
-          onClick={() => void refetch()}
-          disabled={isRefetching}
+          onClick={() => (error ? void refetch() : onRetryFavorites())}
+          disabled={error ? isRefetching : isRetryingFavorites}
           className="h-10 rounded-xl px-4"
         >
           Försök igen
+        </Button>
+      </div>
+    );
+  }
+
+  if (view === "favorites" && results !== null && !hasFavorites) {
+    return (
+      <div className="flex flex-col items-center gap-4 rounded-3xl bg-card px-6 py-12 text-center shadow-sm ring-1 ring-border/50">
+        <div className="flex size-14 items-center justify-center rounded-2xl bg-secondary text-primary">
+          <Heart aria-hidden="true" className="size-7" />
+        </div>
+        <div className="flex flex-col gap-1">
+          <h3
+            ref={emptyHeadingRef}
+            tabIndex={-1}
+            className="font-heading text-2xl font-medium tracking-tight text-foreground outline-none"
+          >
+            Inga favoriter än
+          </h3>
+          <p className="text-sm text-muted-foreground">Tryck på hjärtat på ett recept så hittar du det här.</p>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onShowAllRecipes}
+          className="h-11 rounded-full px-5 text-sm font-semibold text-primary"
+        >
+          Visa alla recept
         </Button>
       </div>
     );
@@ -103,7 +185,13 @@ export const RecipeList = ({ results, onClearSearch }: RecipeListProps) => {
   if (results !== null && results.length === 0) {
     return (
       <div className="flex flex-col items-center gap-4 rounded-3xl bg-card px-6 py-10 text-center shadow-sm ring-1 ring-border/50">
-        <h3 className="font-heading text-2xl font-medium tracking-tight text-foreground">Inga recept matchar</h3>
+        <h3
+          ref={emptyHeadingRef}
+          tabIndex={-1}
+          className="font-heading text-2xl font-medium tracking-tight text-foreground outline-none"
+        >
+          {view === "favorites" ? "Inga favoriter matchar" : "Inga recept matchar"}
+        </h3>
         <Button
           type="button"
           variant="outline"
@@ -117,9 +205,11 @@ export const RecipeList = ({ results, onClearSearch }: RecipeListProps) => {
   }
 
   return (
-    <ul className={gridClassName}>
+    <ul ref={listRef} className={gridClassName}>
       {(results ?? recipes).map((recipe) => (
-        <li key={recipe.id}>
+        // The heart is the link's sibling, not its child: a button inside a link is invalid HTML, and a tap on
+        // the heart must never open the recipe. It sits over the top right corner of the card's photo.
+        <li key={recipe.id} data-recipe-id={recipe.id} className="relative">
           <Link
             href={`/recipes/${recipe.id}`}
             onClick={() => rememberListPosition(recipe.id)}
@@ -128,6 +218,14 @@ export const RecipeList = ({ results, onClearSearch }: RecipeListProps) => {
           >
             <RecipeCard recipe={recipe} />
           </Link>
+          <div className="absolute top-3 right-3">
+            <FavoriteButton
+              recipeId={recipe.id}
+              recipeTitle={recipe.title}
+              variant="card"
+              onUnfavorite={onUnfavorite ? () => handleUnfavorite(recipe) : undefined}
+            />
+          </div>
         </li>
       ))}
     </ul>

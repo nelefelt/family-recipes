@@ -29,6 +29,9 @@ export const Toaster = ({ ...props }: ToasterProps) => (
         title: "font-semibold",
         description: "text-muted-foreground",
         icon: "text-primary",
+        // Ångra after removing a favourite. Sonner styles its own button, so these override it.
+        actionButton:
+          "!h-9 !rounded-full !bg-primary !px-4 !text-[13px] !font-semibold !text-primary-foreground hover:!bg-primary-hover",
       },
     }}
     {...props}

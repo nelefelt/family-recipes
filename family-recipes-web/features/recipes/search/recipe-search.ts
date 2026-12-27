@@ -9,7 +9,12 @@ import type { RecipeResponse } from "@/features/recipes/types/recipe";
 // Search and filtering of the recipe list, in the browser over the recipes already fetched. Plain functions
 // with no React, so the same rules could move behind the API without the UI changing.
 
+// Which recipes the list starts from: all of them, or only the signed-in member's favourites. Search and
+// filters then apply within it.
+export type RecipeView = "recipes" | "favorites";
+
 export type RecipeSearchCriteria = {
+  view: RecipeView;
   // As typed. Words are split on whitespace when matching.
   text: string;
   categories: RecipeCategory[];
@@ -19,7 +24,27 @@ export type RecipeSearchCriteria = {
 
 export type RecipeCreator = { id: number; name: string };
 
-export const emptyRecipeSearchCriteria: RecipeSearchCriteria = { text: "", categories: [], createdBy: [] };
+export const emptyRecipeSearchCriteria: RecipeSearchCriteria = {
+  view: "recipes",
+  text: "",
+  categories: [],
+  createdBy: [],
+};
+
+// The recipes a view starts from, before search and filters. Favourites keep the order of the recipes passed,
+// and an id whose recipe is gone, such as one just deleted, is simply left out.
+export const recipesInView = (
+  recipes: readonly RecipeResponse[],
+  view: RecipeView,
+  favoriteRecipeIds: readonly number[],
+): RecipeResponse[] => {
+  if (view === "recipes") {
+    return [...recipes];
+  }
+
+  const favorites = new Set(favoriteRecipeIds);
+  return recipes.filter((recipe) => favorites.has(recipe.id));
+};
 
 // Swedish rules: å, ä and ö are letters of their own, so "rak" does not find "räkor".
 const normalize = (text: string) => text.normalize("NFC").toLocaleLowerCase("sv-SE");
@@ -105,9 +130,11 @@ export const withKnownCreators = (
   return createdBy.length === criteria.createdBy.length ? criteria : { ...criteria, createdBy };
 };
 
-// The URL: /?q=lax&category=Fish&category=MainCourse&createdBy=3. English category names, ids for people.
-// Anything unknown or malformed is left out, never an error.
+// The URL: /?view=favorites&q=lax&category=Fish&category=MainCourse&createdBy=3. English category names, ids for
+// people, and no view for the default list of all recipes. Anything unknown or malformed is left out, never an
+// error.
 export const parseRecipeSearchParams = (params: URLSearchParams): RecipeSearchCriteria => ({
+  view: params.get("view") === "favorites" ? "favorites" : "recipes",
   text: params.get("q") ?? "",
   categories: sortRecipeCategories(params.getAll("category").filter(isRecipeCategory)),
   createdBy: [
@@ -122,6 +149,10 @@ export const parseRecipeSearchParams = (params: URLSearchParams): RecipeSearchCr
 
 export const toRecipeSearchParams = (criteria: RecipeSearchCriteria): URLSearchParams => {
   const params = new URLSearchParams();
+
+  if (criteria.view === "favorites") {
+    params.set("view", "favorites");
+  }
 
   if (criteria.text.trim() !== "") {
     params.set("q", criteria.text);

@@ -2,7 +2,6 @@
 
 import { Heart, Search, X } from "lucide-react";
 import type { ReactNode } from "react";
-import { toast } from "sonner";
 import { cn } from "cn";
 import { recipeCategoryLabels } from "@/features/recipes/categories";
 import { RecipeFilter } from "@/features/recipes/components/recipe-filter";
@@ -12,14 +11,6 @@ import {
   type RecipeCreator,
   type RecipeSearchCriteria,
 } from "@/features/recipes/search/recipe-search";
-
-// Favourites are not built yet. A tap on Favoriter says so instead of silently doing nothing. A fixed toast id
-// shows the message once, however often it is tapped.
-const showFavoritesComingSoon = () =>
-  toast.info("Favoriter kommer snart", {
-    id: "coming-soon-favorites",
-    description: "Snart kan du spara dina favoritrecept här.",
-  });
 
 type RecipeBrowseControlsProps = {
   criteria: RecipeSearchCriteria;
@@ -73,8 +64,17 @@ export const RecipeBrowseControls = ({ criteria, onChange, creators, resultCount
         aria-label="Visa"
         className="grid h-12 shrink-0 grid-cols-2 rounded-full bg-surface p-1 ring-1 ring-border/60"
       >
-        <SegmentButton isActive>Recept</SegmentButton>
-        <SegmentButton isActive={false} onClick={showFavoritesComingSoon}>
+        {/* Switching keeps the search text and filters: they apply within whichever list is chosen. */}
+        <SegmentButton
+          isActive={criteria.view === "recipes"}
+          onClick={() => onChange({ ...criteria, view: "recipes" })}
+        >
+          Recept
+        </SegmentButton>
+        <SegmentButton
+          isActive={criteria.view === "favorites"}
+          onClick={() => onChange({ ...criteria, view: "favorites" })}
+        >
           <Heart aria-hidden="true" className="size-4" />
           Favoriter
         </SegmentButton>
@@ -154,7 +154,7 @@ const ActiveFilters = ({ criteria, onChange, creators, className }: ActiveFilter
   );
 };
 
-type SegmentButtonProps = { isActive: boolean; onClick?: () => void; children: ReactNode };
+type SegmentButtonProps = { isActive: boolean; onClick: () => void; children: ReactNode };
 
 const SegmentButton = ({ isActive, onClick, children }: SegmentButtonProps) => (
   <button

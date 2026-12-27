@@ -126,6 +126,21 @@ namespace FamilyRecipes.Api.Migrations
                     b.ToTable("RecipeCategories", (string)null);
                 });
 
+            modelBuilder.Entity("FamilyRecipes.Api.Models.RecipeFavorite", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RecipeId")
+                        .HasColumnType("int");
+
+                    b.HasKey("UserId", "RecipeId");
+
+                    b.HasIndex("RecipeId");
+
+                    b.ToTable("RecipeFavorites", (string)null);
+                });
+
             modelBuilder.Entity("FamilyRecipes.Api.Models.User", b =>
                 {
                     b.Property<int>("Id")
@@ -188,6 +203,25 @@ namespace FamilyRecipes.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("Recipe");
+                });
+
+            modelBuilder.Entity("FamilyRecipes.Api.Models.RecipeFavorite", b =>
+                {
+                    b.HasOne("FamilyRecipes.Api.Models.Recipe", "Recipe")
+                        .WithMany()
+                        .HasForeignKey("RecipeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FamilyRecipes.Api.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Recipe");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("FamilyRecipes.Api.Models.Recipe", b =>
