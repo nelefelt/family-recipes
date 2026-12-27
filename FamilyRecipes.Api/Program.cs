@@ -3,6 +3,7 @@ using Azure.Storage.Blobs;
 using FamilyRecipes.Api.Authentication;
 using FamilyRecipes.Api.Data;
 using FamilyRecipes.Api.Exceptions;
+using FamilyRecipes.Api.Health;
 using FamilyRecipes.Api.Images;
 using FamilyRecipes.Api.Logging;
 using FamilyRecipes.Api.RecipeImageGeneration;
@@ -202,11 +203,19 @@ try
 
     app.MapControllers();
     // Liveness: the API answers. It does not touch the database, so the deploy smoke test never wakes it.
-    app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
+    // The X-Build-Version header tells the deploy smoke test which build answered (docs/deploy.md).
+    app.MapHealthChecks("/health", new HealthCheckOptions
+    {
+        Predicate = _ => false,
+        ResponseWriter = BuildVersion.WriteHealthResponse,
+    }).AllowAnonymous();
 
     // Readiness: the database answers. The web app calls it on page load to wake the database during sign-in.
-    app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains(ReadinessTag) })
-        .AllowAnonymous();
+    app.MapHealthChecks("/health/ready", new HealthCheckOptions
+    {
+        Predicate = check => check.Tags.Contains(ReadinessTag),
+        ResponseWriter = BuildVersion.WriteHealthResponse,
+    }).AllowAnonymous();
 
     app.Run();
 }
