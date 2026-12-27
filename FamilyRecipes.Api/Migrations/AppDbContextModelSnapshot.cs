@@ -112,6 +112,20 @@ namespace FamilyRecipes.Api.Migrations
                     b.ToTable("Recipes");
                 });
 
+            modelBuilder.Entity("FamilyRecipes.Api.Models.RecipeCategoryAssignment", b =>
+                {
+                    b.Property<int>("RecipeId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Category")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.HasKey("RecipeId", "Category");
+
+                    b.ToTable("RecipeCategories", (string)null);
+                });
+
             modelBuilder.Entity("FamilyRecipes.Api.Models.User", b =>
                 {
                     b.Property<int>("Id")
@@ -165,8 +179,21 @@ namespace FamilyRecipes.Api.Migrations
                     b.Navigation("CreatedByUser");
                 });
 
+            modelBuilder.Entity("FamilyRecipes.Api.Models.RecipeCategoryAssignment", b =>
+                {
+                    b.HasOne("FamilyRecipes.Api.Models.Recipe", "Recipe")
+                        .WithMany("Categories")
+                        .HasForeignKey("RecipeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Recipe");
+                });
+
             modelBuilder.Entity("FamilyRecipes.Api.Models.Recipe", b =>
                 {
+                    b.Navigation("Categories");
+
                     b.Navigation("Ingredients");
                 });
 

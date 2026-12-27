@@ -689,6 +689,7 @@ export interface components {
             description?: null | string;
             instructions: string;
             ingredients: components["schemas"]["IngredientRequest"][];
+            categories?: null | components["schemas"]["RecipeCategory"][];
         };
         /** Format: binary */
         IFormFile: string;
@@ -717,6 +718,8 @@ export interface components {
             detail?: null | string;
             instance?: null | string;
         };
+        /** @enum {unknown} */
+        RecipeCategory: "Meat" | "Poultry" | "Fish" | "Shellfish" | "Vegetarian" | "Breakfast" | "Starter" | "MainCourse" | "Dessert" | "Snack" | "Baking" | "Side" | "Drink";
         RecipeImportIngredientResponse: {
             name: string;
             /** Format: double */
@@ -729,6 +732,7 @@ export interface components {
             ingredients: components["schemas"]["RecipeImportIngredientResponse"][];
             instructions: string;
             warnings: string[];
+            categories: components["schemas"]["RecipeCategory"][];
         };
         RecipeResponse: {
             /** Format: int32 */
@@ -744,6 +748,7 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
             ingredients: components["schemas"]["IngredientResponse"][];
+            categories: components["schemas"]["RecipeCategory"][];
             imageUrl: null | string;
             /** Format: byte */
             version: string;
@@ -753,6 +758,7 @@ export interface components {
             description?: null | string;
             instructions: string;
             ingredients: components["schemas"]["IngredientRequest"][];
+            categories?: null | components["schemas"]["RecipeCategory"][];
             /** Format: byte */
             version: string;
         };

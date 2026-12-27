@@ -39,6 +39,7 @@ const savedRecipe: RecipeResponse = {
   createdAt: "2026-01-01T12:00:00Z",
   updatedAt: "2026-01-01T12:00:00Z",
   ingredients: [{ id: 1, name: "Pasta", amount: null, unit: null }],
+  categories: [],
   imageUrl: null,
   version: "AAAAAAAAB9E=",
 };

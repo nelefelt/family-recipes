@@ -1,4 +1,5 @@
 using System.Text.Json;
+using FamilyRecipes.Api.Models;
 using FamilyRecipes.Api.RecipeImport;
 
 namespace FamilyRecipes.Api.UnitTests.RecipeImport;
@@ -22,6 +23,19 @@ public sealed class RecipeImportPromptTests
             var required = element.GetProperty("required").EnumerateArray().Select(name => name.GetString()!).Order();
             Assert.Equal(properties, required);
         });
+    }
+
+    // Claude may only suggest what the API accepts when the recipe is saved (ADR 0006).
+    [Fact]
+    public void Schema_OffersExactlyTheCategoriesTheApiAccepts()
+    {
+        var schema = JsonSerializer.SerializeToElement(RecipeImportPrompt.Schema);
+
+        var offered = schema.GetProperty("properties").GetProperty("categories").GetProperty("items").GetProperty("enum")
+            .EnumerateArray()
+            .Select(name => name.GetString()!);
+
+        Assert.Equal(Enum.GetNames<RecipeCategory>(), offered);
     }
 
     [Fact]

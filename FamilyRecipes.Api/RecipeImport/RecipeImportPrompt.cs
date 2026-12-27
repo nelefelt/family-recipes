@@ -1,4 +1,5 @@
 using System.Text.Json;
+using FamilyRecipes.Api.Models;
 
 namespace FamilyRecipes.Api.RecipeImport;
 
@@ -51,6 +52,19 @@ public static class RecipeImportPrompt
           source has none, write one or two plain sentences that say what the dish is, using only what the
           recipe shows. Never praise it or add facts the source does not give, such as a time or an origin.
         - These two are the only fields you may write yourself. Do not warn that you suggested them.
+
+        Categories
+        - categories says what kind of dish this is, so the family can filter their recipes. Use only the listed
+          names. Judge the dish by its main character, not by every ingredient in it.
+        - Main ingredient, usually one: Meat, Poultry, Fish, Shellfish or Vegetarian. Pick what the dish is mainly
+          built on: pea soup with pork is Meat, a fish soup with prawns is Fish and Shellfish, and a cake has none.
+        - Vegetarian only when the recipe has no meat, poultry, fish or shellfish at all, not even bacon, anchovies
+          or meat or fish stock.
+        - Dish type, usually one or two: Breakfast, Starter, MainCourse, Dessert, Snack, Baking, Side or Drink.
+          MainCourse is a dish eaten for lunch or dinner. Snack covers snacks and something small between meals.
+          Baking covers bread, buns, biscuits and cakes. Side covers side dishes, sauces and dressings.
+        - Prefer too few categories to too many, and leave categories empty when none clearly fits. They are
+          optional, so never warn about them.
 
         Warnings
         - A warning is one short sentence in Swedish that names what to check and what to do, such as
@@ -109,9 +123,15 @@ public static class RecipeImportPrompt
             },
             ["steps"] = new { type = "array", items = new { type = "string" } },
             ["warnings"] = new { type = "array", items = new { type = "string" } },
+            // The same names the API accepts (ADR 0006), so Claude cannot invent a category.
+            ["categories"] = new
+            {
+                type = "array",
+                items = new { type = "string", @enum = Enum.GetNames<RecipeCategory>() },
+            },
         }),
         ["required"] = JsonSerializer.SerializeToElement(
-            new[] { "recipeFound", "title", "description", "ingredients", "steps", "warnings" }),
+            new[] { "recipeFound", "title", "description", "ingredients", "steps", "warnings", "categories" }),
         ["additionalProperties"] = JsonSerializer.SerializeToElement(false),
     };
 }

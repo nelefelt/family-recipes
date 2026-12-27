@@ -4,6 +4,7 @@ using Anthropic;
 using Anthropic.Exceptions;
 using Anthropic.Models;
 using Anthropic.Models.Messages;
+using FamilyRecipes.Api.Models;
 using Microsoft.Extensions.Options;
 
 namespace FamilyRecipes.Api.RecipeImport;
@@ -220,8 +221,17 @@ public sealed class ClaudeRecipeReader : IRecipeReader
             answer.Description,
             (answer.Ingredients ?? []).Select(ingredient => new ReadIngredient(ingredient.Name ?? "", ingredient.Amount, ingredient.Unit)).ToList(),
             answer.Steps ?? [],
-            answer.Warnings ?? []);
+            answer.Warnings ?? [],
+            ToCategories(answer.Categories));
     }
+
+    // The schema only offers the enum's names, but a name that slips through anyway is dropped rather than
+    // failing the import: categories are optional.
+    // Matched by exact name, never by number.
+    private static List<RecipeCategory> ToCategories(IReadOnlyList<string>? names) =>
+        Enum.GetValues<RecipeCategory>()
+            .Where(category => names?.Contains(category.ToString()) == true)
+            .ToList();
 
     private static MediaType ToMediaType(RecipeImageFormat format) => format switch
     {
@@ -280,7 +290,8 @@ public sealed class ClaudeRecipeReader : IRecipeReader
         string? Description,
         IReadOnlyList<ClaudeIngredient>? Ingredients,
         IReadOnlyList<string>? Steps,
-        IReadOnlyList<string>? Warnings);
+        IReadOnlyList<string>? Warnings,
+        IReadOnlyList<string>? Categories);
 
     private sealed record ClaudeIngredient(string? Name, decimal? Amount, string? Unit);
 }

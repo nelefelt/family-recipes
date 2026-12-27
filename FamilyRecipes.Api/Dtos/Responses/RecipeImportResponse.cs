@@ -1,3 +1,5 @@
+using FamilyRecipes.Api.Models;
+
 namespace FamilyRecipes.Api.DTOs.Responses;
 
 // A filled-in recipe form. Nothing is saved: the family member reviews it and saves it as a new recipe.
@@ -17,6 +19,9 @@ public class RecipeImportResponse
 
     // In Swedish, for the family member: what to check before saving.
     public required IReadOnlyList<string> Warnings { get; set; }
+
+    // Suggested categories, in the enum's order, for the form to preselect. Empty when none fits.
+    public required IReadOnlyList<RecipeCategory> Categories { get; set; }
 }
 
 public class RecipeImportIngredientResponse

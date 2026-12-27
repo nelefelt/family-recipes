@@ -105,6 +105,10 @@ public class RecipeService(
             CreatedAt = now,
             UpdatedAt = now,
             Ingredients = ToIngredients(request.Ingredients),
+            Categories = (request.Categories ?? [])
+                .Distinct()
+                .Select(category => new RecipeCategoryAssignment { Category = category })
+                .ToList(),
             IdempotencyKey = idempotencyKey,
             IdempotencyRequestHash = requestHash
         };
@@ -191,6 +195,11 @@ public class RecipeService(
             recipe.Ingredients.Add(ingredient);
         }
 
+        if (request.Categories is not null)
+        {
+            ReplaceCategories(recipe, request.Categories);
+        }
+
         recipeRepository.PrepareConcurrencyCheck(recipe, request.Version);
 
         try
@@ -203,6 +212,23 @@ public class RecipeService(
         }
 
         return await recipe.ToResponseAsync(imageStore, cancellationToken);
+    }
+
+    // Removes and adds only what changed. Clearing and adding back a category the recipe keeps would track
+    // two rows with the same key, which EF refuses.
+    private static void ReplaceCategories(Recipe recipe, IReadOnlyList<RecipeCategory> categories)
+    {
+        var wanted = categories.ToHashSet();
+
+        foreach (var assignment in recipe.Categories.Where(assignment => !wanted.Contains(assignment.Category)).ToList())
+        {
+            recipe.Categories.Remove(assignment);
+        }
+
+        foreach (var category in wanted.Except(recipe.Categories.Select(assignment => assignment.Category)).ToList())
+        {
+            recipe.Categories.Add(new RecipeCategoryAssignment { Category = category });
+        }
     }
 
     private static List<Ingredient> ToIngredients(IReadOnlyList<IngredientRequest> ingredients)

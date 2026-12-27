@@ -55,7 +55,7 @@ public sealed class RecipeImportServiceTests
     public async Task ImportFromLinkAsync_WhenTheReaderFindsNoRecipe_ThrowsNoRecipeFound()
     {
         _reader.ReadFromLinkAsync(Link, Arg.Any<CancellationToken>())
-            .Returns(new ReadRecipe(false, null, null, [], [], ["Sidan innehåller inget recept."]));
+            .Returns(new ReadRecipe(false, null, null, [], [], ["Sidan innehåller inget recept."], []));
 
         var exception = await Assert.ThrowsAsync<RecipeImportException>(() => _sut.ImportFromLinkAsync(Link, CancellationToken));
 
@@ -66,7 +66,7 @@ public sealed class RecipeImportServiceTests
     public async Task ImportFromLinkAsync_WhenTheRecipeIsFoundButEmpty_ThrowsNoRecipeFound()
     {
         _reader.ReadFromLinkAsync(Link, Arg.Any<CancellationToken>())
-            .Returns(new ReadRecipe(true, " ", null, [new ReadIngredient("", 1, "dl")], [""], []));
+            .Returns(new ReadRecipe(true, " ", null, [new ReadIngredient("", 1, "dl")], [""], [], []));
 
         var exception = await Assert.ThrowsAsync<RecipeImportException>(() => _sut.ImportFromLinkAsync(Link, CancellationToken));
 
@@ -77,7 +77,7 @@ public sealed class RecipeImportServiceTests
     public async Task ImportFromLinkAsync_WithOnlyIngredients_ReturnsThemForTheUserToComplete()
     {
         _reader.ReadFromLinkAsync(Link, Arg.Any<CancellationToken>())
-            .Returns(new ReadRecipe(true, null, null, [new ReadIngredient("Mjölk", 6, "dl")], [], ["Instruktionerna saknas."]));
+            .Returns(new ReadRecipe(true, null, null, [new ReadIngredient("Mjölk", 6, "dl")], [], ["Instruktionerna saknas."], []));
 
         var response = await _sut.ImportFromLinkAsync(Link, CancellationToken);
 
@@ -87,5 +87,5 @@ public sealed class RecipeImportServiceTests
     }
 
     private static ReadRecipe Pancakes() =>
-        new(true, "Pannkakor", null, [new ReadIngredient("Mjölk", 6, "dl")], ["Vispa ihop allt."], []);
+        new(true, "Pannkakor", null, [new ReadIngredient("Mjölk", 6, "dl")], ["Vispa ihop allt."], [], []);
 }
