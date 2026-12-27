@@ -14,6 +14,7 @@ export function importToFormValues(recipe: RecipeImportResponse): RecipeFormValu
   return {
     title: recipe.title,
     description: recipe.description ?? "",
+    portions: String(recipe.portions ?? ""),
     instructions: recipe.instructions,
     // The form needs at least one row to type into.
     ingredients: ingredients.length > 0 ? ingredients : [createEmptyIngredient()],

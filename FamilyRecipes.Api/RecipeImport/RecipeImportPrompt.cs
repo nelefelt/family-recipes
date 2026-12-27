@@ -53,6 +53,15 @@ public static class RecipeImportPrompt
           recipe shows. Never praise it or add facts the source does not give, such as a time or an origin.
         - These two are the only fields you may write yourself. Do not warn that you suggested them.
 
+        Portions
+        - portions is how many portions the recipe says it makes, as a whole number. Read it from wording such as
+          "4 portioner", "4 personer", "för 4" or "Serves 4".
+        - For a range such as "4–6 portioner", set portions to the lower number and add the warning
+          "Receptet anger 4–6 portioner. Kontrollera antalet." with the source's numbers.
+        - Leave portions null when the source does not say, when it gives pieces such as "ca 20 bullar" or
+          "24 bitar", when it gives a dish or tin such as "1 långpanna" or "1 kaka", or when the number is
+          below 1 or above 99. Never estimate portions from the amounts, and never warn that portions are missing.
+
         Categories
         - categories says what kind of dish this is, so the family can filter their recipes. Use only the listed
           names. Judge the dish by its main character, not by every ingredient in it.
@@ -105,6 +114,7 @@ public static class RecipeImportPrompt
             ["recipeFound"] = new { type = "boolean" },
             ["title"] = new { type = new[] { "string", "null" } },
             ["description"] = new { type = new[] { "string", "null" } },
+            ["portions"] = new { type = new[] { "integer", "null" } },
             ["ingredients"] = new
             {
                 type = "array",
@@ -131,7 +141,7 @@ public static class RecipeImportPrompt
             },
         }),
         ["required"] = JsonSerializer.SerializeToElement(
-            new[] { "recipeFound", "title", "description", "ingredients", "steps", "warnings", "categories" }),
+            new[] { "recipeFound", "title", "description", "portions", "ingredients", "steps", "warnings", "categories" }),
         ["additionalProperties"] = JsonSerializer.SerializeToElement(false),
     };
 }

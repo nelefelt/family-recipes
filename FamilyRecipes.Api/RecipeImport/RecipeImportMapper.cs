@@ -33,6 +33,8 @@ public static class RecipeImportMapper
             Instructions = string.Join("\n", steps),
             Warnings = recipe.Warnings.Select(OneLine).OfType<string>().Distinct().ToList(),
             Categories = recipe.Categories.Distinct().Order().ToList(),
+            // The form only takes 1–99. Anything else is left for the family member to fill in.
+            Portions = recipe.Portions is >= 1 and <= 99 ? recipe.Portions : null,
         };
     }
 

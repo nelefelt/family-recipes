@@ -222,7 +222,8 @@ public sealed class ClaudeRecipeReader : IRecipeReader
             (answer.Ingredients ?? []).Select(ingredient => new ReadIngredient(ingredient.Name ?? "", ingredient.Amount, ingredient.Unit)).ToList(),
             answer.Steps ?? [],
             answer.Warnings ?? [],
-            ToCategories(answer.Categories));
+            ToCategories(answer.Categories),
+            answer.Portions);
     }
 
     // The schema only offers the enum's names, but a name that slips through anyway is dropped rather than
@@ -291,7 +292,8 @@ public sealed class ClaudeRecipeReader : IRecipeReader
         IReadOnlyList<ClaudeIngredient>? Ingredients,
         IReadOnlyList<string>? Steps,
         IReadOnlyList<string>? Warnings,
-        IReadOnlyList<string>? Categories);
+        IReadOnlyList<string>? Categories,
+        int? Portions);
 
     private sealed record ClaudeIngredient(string? Name, decimal? Amount, string? Unit);
 }

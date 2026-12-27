@@ -8,6 +8,7 @@ import { FavoriteButton } from "@/features/favorites/components/favorite-button"
 import { RecipeRequestError } from "@/features/recipes/api/recipe-request-error";
 import { DeleteRecipeButton, EditRecipeLink } from "@/features/recipes/components/recipe-actions";
 import { RecipeView } from "@/features/recipes/components/recipe-view";
+import { useChosenPortions } from "@/features/recipes/hooks/use-chosen-portions";
 import { useRecipe } from "@/features/recipes/hooks/use-recipe";
 import { getListReturnHref, requestListScrollRestore } from "@/features/recipes/lib/recipe-list-return";
 import { parseRecipeSearchParams } from "@/features/recipes/search/recipe-search";
@@ -23,6 +24,7 @@ interface RecipeDetailProps {
 export const RecipeDetail = ({ recipeId }: RecipeDetailProps) => {
   const { data: recipe, error, isPending, isRefetching, refetch } = useRecipe(recipeId);
   const { data: currentUser } = useCurrentUser();
+  const { chosen: chosenPortions, setChosen: setChosenPortions } = useChosenPortions(recipe?.portions ?? null);
   const isOwner = recipe !== undefined && currentUser?.id === recipe.createdByUserId;
   // sessionStorage is only in the browser, so the server and the first render use the unfiltered list.
   const listHref = useSyncExternalStore(
@@ -85,7 +87,7 @@ export const RecipeDetail = ({ recipeId }: RecipeDetailProps) => {
   } else {
     content = (
       <>
-        <RecipeView recipe={recipe} />
+        <RecipeView recipe={recipe} chosenPortions={chosenPortions} onPortionsChange={setChosenPortions} />
         {isOwner ? <DeleteRecipeButton recipeId={recipe.id} recipeTitle={recipe.title} /> : null}
       </>
     );

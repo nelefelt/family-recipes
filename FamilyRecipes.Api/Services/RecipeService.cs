@@ -99,6 +99,7 @@ public class RecipeService(
         {
             Title = request.Title,
             Description = request.Description,
+            Portions = request.Portions,
             Instructions = request.Instructions,
             CreatedByUserId = user.Id,
             CreatedByUser = user,
@@ -185,6 +186,7 @@ public class RecipeService(
 
         recipe.Title = request.Title;
         recipe.Description = request.Description;
+        recipe.Portions = request.Portions;
         recipe.Instructions = request.Instructions;
         recipe.UpdatedAt = timeProvider.GetUtcNow().UtcDateTime;
         recipe.CreatedByUser = currentUser;

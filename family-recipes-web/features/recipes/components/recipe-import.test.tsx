@@ -27,6 +27,7 @@ const recipesUrl = `${apiBaseUrl}/api/recipes`;
 const pancakes: RecipeImportResponse = {
   title: "Pannkakor",
   description: null,
+  portions: null,
   ingredients: [
     { name: "Vetemjöl", amount: 2.5, unit: "dl" },
     { name: "Salt, efter smak", amount: null, unit: null },
@@ -239,5 +240,14 @@ describe("Recipe import on the new-recipe form", () => {
 
     await user.click(screen.getByRole("button", { name: "Dessert" }));
     expect(screen.getByRole("button", { name: "Dessert" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("fills in the portions the import found", async () => {
+    server.use(http.post(linkImportUrl, () => HttpResponse.json({ ...pancakes, portions: 4 })));
+    const { user } = renderWithProviders(<CreateRecipeForm />);
+
+    await importLink(user);
+
+    await waitFor(() => expect(screen.getByLabelText("Räcker till")).toHaveValue("4"));
   });
 });

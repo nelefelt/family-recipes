@@ -38,6 +38,7 @@ const recipe = (
   id,
   title,
   description: null,
+  portions: null,
   instructions: "Gör så här.",
   createdByUserId,
   createdByUserName,

@@ -12,6 +12,10 @@ public class CreateRecipeRequest
     [MaxLength(2000)]
     public string? Description { get; set; }
 
+    // Optional. Null means the recipe does not say how many portions it makes.
+    [Range(1, 99)]
+    public int? Portions { get; set; }
+
     [Required]
     [MaxLength(10000)]
     public required string Instructions { get; set; }

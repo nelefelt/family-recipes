@@ -30,6 +30,7 @@ public sealed record ReadRecipe(
     IReadOnlyList<ReadIngredient> Ingredients,
     IReadOnlyList<string> Steps,
     IReadOnlyList<string> Warnings,
-    IReadOnlyList<RecipeCategory> Categories);
+    IReadOnlyList<RecipeCategory> Categories,
+    int? Portions = null);
 
 public sealed record ReadIngredient(string Name, decimal? Amount, string? Unit);

@@ -12,6 +12,7 @@ export function createEmptyRecipeFormValues(): RecipeFormValues {
   return {
     title: "",
     description: "",
+    portions: "",
     instructions: "",
     ingredients: [createEmptyIngredient()],
     categories: [],

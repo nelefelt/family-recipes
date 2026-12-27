@@ -11,6 +11,9 @@ public class RecipeImportResponse
     // Only when the source has a description.
     public required string? Description { get; set; }
 
+    // Only when the source states how many portions it makes, 1–99. A range gives its lower number and a warning.
+    public required int? Portions { get; set; }
+
     // In the source's order. Amount and unit are null when the source has none or they could not be read.
     public required IReadOnlyList<RecipeImportIngredientResponse> Ingredients { get; set; }
 
