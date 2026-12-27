@@ -87,7 +87,17 @@ Workflows: `.github/workflows/ci.yml`, `.github/workflows/rollback.yml`.
 
 Deploy order: open runner IP on SQL firewall → `efbundle` → delete firewall rule → zip-deploy API → zip-deploy web → smoke `GET {AZURE_API_BASE_URL}/health` and `GET {AZURE_WEB_BASE_URL}/`. A red smoke test means the job failed; the new zip may already be on the apps.
 
-The smoke test polls every 10 seconds and stops as soon as both answer 200, for at most 5 minutes in total. A zip deploy restarts the API container, and App Service waits for its warm-up probe, which has taken 100–110 seconds on B1. Until then `/health` answers 500. Do not shorten the window below that.
+The smoke test polls every 10 seconds and stops as soon as both apps serve the build it deployed, for at most 5 minutes in total. A zip deploy starts a new container, and App Service waits for its warm-up probe, which has taken 100–110 seconds on B1, before it sends traffic there. Until then the **old** container keeps answering, often with 200. Do not shorten the window below that.
+
+HTTP 200 alone therefore proves nothing (run 52162361366 passed while both old containers still served). Both apps return the header `X-Build-Version` with the commit SHA of their build, and the smoke test passes only when it equals `github.sha`:
+
+- API: `package` publishes with `-p:SourceRevisionId=<sha>`. The SDK puts it in the assembly's informational version (`1.0.0+<sha>`), and `/health` and `/health/ready` return the part after `+` (`FamilyRecipes.Api/Health/BuildVersion.cs`). The body is still `Healthy`, the endpoints stay anonymous, and `/health` still does not touch the database.
+- Web: `package` builds with `BUILD_VERSION=<sha>`, and `next.config.ts` adds the header to every route through `headers()` (`family-recipes-web/lib/build-version.ts`). Next.js evaluates it at build time into `.next/routes-manifest.json`. It is not `NEXT_PUBLIC_*`, so it is not in the browser bundle. Local and E2E builds send no header.
+- `package` fails if the SHA is missing from `artifacts/api/FamilyRecipes.Api.dll` or `artifacts/web/.next/routes-manifest.json`, so a broken build id fails before deploy instead of after a 5-minute wait.
+
+The SHA is not sensitive: the repository is public. Each log line of the smoke test shows which build answered, for example `HTTP 200 from build 75707d8…, want a1b2c3d… (old container still answering)`.
+
+Known gap: `rollback.yml` still smoke-tests with `curl --retry` on HTTP 200 only, so an old container can pass it too. It should compare `X-Build-Version` with the head SHA of the restored `run_id` (packages from runs before this change carry no header). Tracked as a follow-up.
 
 `package` dummy connection string for `dotnet ef migrations bundle` is CI-only (efbundle still needs a connection string at build). Production connection is injected at migrate time.
 
@@ -148,6 +158,7 @@ Do not:
 - Run `efbundle` from `rollback.yml`.
 - Set `E2E_BUILD` anywhere except `playwright.config.ts`, or remove the `e2e-fake-auth` check from `package`.
 - Smoke-test against `*.azurewebsites.net` instead of the unique regional hostname.
+- Let the deploy smoke test pass on HTTP 200 without checking `X-Build-Version`, or drop `-p:SourceRevisionId` / `BUILD_VERSION` from `package`.
 - Upload `web-package` without hidden files.
 - Widen the federated credential subject away from `environment:production` on `main`.
 - Point `AzureAd` at Standardkatalog, or create App Service resources in the CIAM tenant.

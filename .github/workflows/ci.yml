@@ -108,8 +108,10 @@ jobs:
         with:
           node-version: 24
 
+      # SourceRevisionId ends up in the assembly's informational version ("1.0.0+<sha>"), which /health
+      # returns as X-Build-Version. The smoke test compares it with github.sha.
       - name: Publish API
-        run: dotnet publish FamilyRecipes.Api -c Release -o artifacts/api
+        run: dotnet publish FamilyRecipes.Api -c Release -o artifacts/api -p:SourceRevisionId=${{ github.sha }}
 
       - name: Build EF migrations bundle
         working-directory: FamilyRecipes.Api
@@ -127,6 +129,8 @@ jobs:
           NEXT_PUBLIC_MSAL_REDIRECT_URI: ${{ vars.NEXT_PUBLIC_MSAL_REDIRECT_URI }}
           NEXT_PUBLIC_API_SCOPE: ${{ vars.NEXT_PUBLIC_API_SCOPE }}
           NEXT_PUBLIC_API_BASE_URL: ${{ vars.NEXT_PUBLIC_API_BASE_URL }}
+          # Baked into the build as the X-Build-Version header (lib/build-version.ts).
+          BUILD_VERSION: ${{ github.sha }}
         run: |
           npm ci
           npm run build
@@ -147,6 +151,21 @@ jobs:
         run: |
           if grep -rq "e2e-fake-auth" artifacts/web; then
             echo "::error::The E2E fake sign-in was found in the web package."
+            exit 1
+          fi
+
+      # Without the build version the smoke test would wait the full 5 minutes and then fail.
+      # Catch that here, before anything is deployed.
+      - name: Fail if the build version is missing from the packages
+        env:
+          BUILD_VERSION: ${{ github.sha }}
+        run: |
+          if ! grep -aq "+$BUILD_VERSION" artifacts/api/FamilyRecipes.Api.dll; then
+            echo "::error::The API package does not carry build version $BUILD_VERSION."
+            exit 1
+          fi
+          if ! grep -q "$BUILD_VERSION" artifacts/web/.next/routes-manifest.json; then
+            echo "::error::The web package does not carry build version $BUILD_VERSION."
             exit 1
           fi
 
@@ -244,31 +263,46 @@ jobs:
           app-name: ${{ vars.AZURE_WEB_APP_NAME }}
           package: artifacts/web
 
-      # After a zip deploy App Service restarts the container and waits for its warm-up probe,
-      # which takes about 2-3 minutes on B1. Poll every 10 s, stop as soon as the app is ready,
-      # and give up after 5 minutes for both checks together.
+      # After a zip deploy App Service starts a new container and waits for its warm-up probe,
+      # which takes about 2-3 minutes on B1. Until then the OLD container keeps answering 200,
+      # so HTTP 200 alone proves nothing: each app must also return X-Build-Version equal to the
+      # commit this run deployed. Poll every 10 s, stop as soon as both match, and give up after
+      # 5 minutes for both checks together.
       - name: Smoke test
         env:
           API_HEALTH_URL: ${{ vars.AZURE_API_BASE_URL }}/health
           WEB_URL: ${{ vars.AZURE_WEB_BASE_URL }}/
+          EXPECTED_VERSION: ${{ github.sha }}
         run: |
           deadline=$((SECONDS + 300))
 
           wait_for() {
             local name="$1" url="$2" expected_body="$3"
-            local attempt=0 status="" curl_exit=0 body
+            local attempt=0 status="" curl_exit=0 version="" reason="" body headers
             body=$(mktemp)
+            headers=$(mktemp)
             while :; do
               attempt=$((attempt + 1))
               curl_exit=0
-              status=$(curl --silent --show-error --max-time 20 --output "$body" --write-out '%{http_code}' "$url") || curl_exit=$?
-              if [ "$status" = "200" ] && { [ -z "$expected_body" ] || grep -q "$expected_body" "$body"; }; then
-                echo "$name ready: HTTP 200 after $attempt attempt(s), ${SECONDS}s into the smoke test."
+              : > "$headers"
+              status=$(curl --silent --show-error --max-time 20 --dump-header "$headers" --output "$body" --write-out '%{http_code}' "$url") || curl_exit=$?
+              # The old build sends no header; "|| true" keeps bash -e -o pipefail from exiting on grep's no-match.
+              version=$(grep -i '^x-build-version:' "$headers" | tail -n 1 | cut -d: -f2- | tr -d ' \r' || true)
+              if [ "$status" != "200" ]; then
+                reason="HTTP ${status:-none}, curl exit $curl_exit"
+              elif [ -n "$expected_body" ] && ! grep -q "$expected_body" "$body"; then
+                reason="HTTP 200 but the body is not '$expected_body'"
+              elif [ "$version" != "$EXPECTED_VERSION" ]; then
+                reason="HTTP 200 from build ${version:-none}, want $EXPECTED_VERSION (old container still answering)"
+              else
+                echo "$name ready: build $version answered HTTP 200 after $attempt attempt(s), ${SECONDS}s into the smoke test."
                 return 0
               fi
-              echo "$name not ready (attempt $attempt, ${SECONDS}s): HTTP ${status:-none}, curl exit $curl_exit"
+              echo "$name not ready (attempt $attempt, ${SECONDS}s): $reason"
               if [ "$SECONDS" -ge "$deadline" ]; then
-                echo "::error title=Smoke test failed::$name did not answer HTTP 200 within 5 minutes ($url). Last: HTTP ${status:-none}, curl exit $curl_exit."
+                echo "::error title=Smoke test failed::$name did not serve build $EXPECTED_VERSION within 5 minutes ($url). Last: $reason."
+                echo "Last response headers:"
+                cat "$headers"
                 echo "Last response body (first 1000 bytes):"
                 head -c 1000 "$body"; echo
                 return 1
