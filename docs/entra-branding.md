@@ -121,4 +121,6 @@ The sign-in page reads the strings from a CDN file (`contentCustomization.attrib
 
 Read everything back with `GET .../branding/localizations` to check or export it. Changes can take a few minutes to reach the sign-in page.
 
+Microsoft filters the uploaded CSS before the page uses it. Only simple hook selectors with pseudo-classes survive. Rules with `:has()`, `+`, `>`, attribute selectors or `::placeholder` are dropped without any error, even though the CDN file still contains them. To see what actually applies, list the rules in the page's custom stylesheet in DevTools.
+
 Sources (read 2026-12-27): [Customize hosted page branding](https://learn.microsoft.com/entra/external-id/customers/how-to-customize-branding-customers), [CSS reference](https://learn.microsoft.com/entra/fundamentals/reference-company-branding-css-template), [Customize the browser language](https://learn.microsoft.com/entra/external-id/customers/how-to-customize-languages-customers), [Update organizationalBranding](https://learn.microsoft.com/graph/api/organizationalbranding-update).

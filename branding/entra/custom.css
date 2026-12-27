@@ -7,9 +7,12 @@
     (learn.microsoft.com/entra/fundamentals/reference-company-branding-css-template), except
     .ext-button-item and .ext-header-description: ext-* hooks Microsoft ships in the page but has not listed.
     They only widen the primary button and style the subtitle; if they disappear, the page still works.
+  - Microsoft's upload filter keeps only simple hook selectors with pseudo-classes. It drops anything with
+    :has(), +, >, attribute selectors or ::placeholder, so do not rely on those.
   - None of the layout properties Microsoft is deprecating for workforce tenants: no position, margin,
     transform, opacity, overflow, filter, display, visibility, order or grid placement. Only colour,
-    typography, borders, radius, shadow, padding, width and height.
+    typography, borders, radius, shadow, padding, width and height, plus one bottom offset on the button
+    row (External ID tenants are outside that deprecation).
   - System fonts only: no @font-face, no url(). The page loads nothing from outside Microsoft.
   - !important where Microsoft sets the same property with its own atomic classes or inline styles, so the
     result does not depend on which stylesheet loads last.
@@ -41,7 +44,7 @@ body {
   border: 1px solid #e2e5e0 !important;
   border-radius: 1.65rem !important;
   box-shadow: 0 1px 2px rgba(32, 38, 32, 0.04), 0 12px 32px -12px rgba(22, 56, 44, 0.14) !important;
-  padding: 32px 24px 28px !important;
+  padding: 32px 24px 52px !important;
   max-width: 440px;
   min-height: 0 !important;
   color: #202620;
@@ -49,7 +52,7 @@ body {
 
 @media (min-width: 600px) {
   .ext-sign-in-box {
-    padding: 40px 36px 32px !important;
+    padding: 40px 36px 56px !important;
   }
 }
 
@@ -168,14 +171,17 @@ a:active,
 }
 
 /* Buttons: the /login button. Full width, 56 px, rounded-2xl, Deep Forest with a soft green shadow. */
+/* Microsoft pins the button row to the bottom of a 41 px slot sized for its own 32 px button, so a 56 px
+   button grows upward and sits flush against the field or link above. Moving the row 24 px down gives it
+   that much air; the card's bottom padding is 24 px larger to match (52 and 56 px above). */
+.ext-button-field-container {
+  bottom: -24px !important;
+}
+
 .ext-button-item {
   width: 100% !important;
   box-sizing: border-box;
-  padding-top: 20px;
-}
-
-.ext-button-item + .ext-button-item {
-  padding-top: 10px;
+  padding-top: 0 !important;
 }
 
 .ext-button.ext-primary,
