@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { RecipeCard } from "@/features/recipes/components/recipe-card";
 import { RecipeView } from "@/features/recipes/components/recipe-view";
 import type { RecipeResponse } from "@/features/recipes/types/recipe";
 
@@ -15,6 +16,7 @@ const recipe: RecipeResponse = {
   ingredients: [{ id: 1, name: "Lax", amount: null, unit: null }],
   categories: [],
   imageUrl: null,
+  imageOrigin: null,
   version: "AAAAAAAAB9E=",
 };
 
@@ -25,6 +27,31 @@ describe("RecipeView", () => {
     const categories = screen.getByRole("list", { name: "Kategorier" });
     expect(within(categories).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Fisk", "Huvudrätt"]);
     expect(within(categories).queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("says an AI-generated image is AI-generated, on the recipe page but not on its card", () => {
+    const withAiImage: RecipeResponse = {
+      ...recipe,
+      imageUrl: "https://storage.test/recipe-images/recipes/1/a.webp?sig=x",
+      imageOrigin: "AiGenerated",
+    };
+
+    const { unmount } = render(<RecipeView recipe={withAiImage} />);
+    expect(screen.getByText("AI-genererad")).toBeInTheDocument();
+    unmount();
+
+    render(<RecipeCard recipe={withAiImage} />);
+    expect(screen.queryByText("AI-genererad")).not.toBeInTheDocument();
+  });
+
+  it("shows no label on a photo", () => {
+    render(
+      <RecipeView
+        recipe={{ ...recipe, imageUrl: "https://storage.test/recipe-images/recipes/1/p.webp", imageOrigin: "Photo" }}
+      />,
+    );
+
+    expect(screen.queryByText("AI-genererad")).not.toBeInTheDocument();
   });
 
   it("shows no category list for a recipe without categories", () => {

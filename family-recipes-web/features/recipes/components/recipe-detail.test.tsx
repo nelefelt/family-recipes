@@ -33,6 +33,7 @@ const salmon: RecipeResponse = {
   ingredients: [],
   categories: [],
   imageUrl: null,
+  imageOrigin: null,
 };
 
 describe("RecipeDetail", () => {

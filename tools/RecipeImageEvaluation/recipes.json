@@ -1,0 +1,82 @@
+[
+  {
+    "id": "kottbullar",
+    "kind": "Husmanskost",
+    "title": "Köttbullar med gräddsås och potatismos",
+    "ingredients": ["500 g blandfärs", "1 gul lök", "1 dl ströbröd", "1 dl mjölk", "1 ägg", "1 kg mjölig potatis", "2 dl mjölk till moset", "25 g smör", "3 dl grädde", "2 msk kalvfond", "1 msk soja", "4 msk rårörda lingon", "salt och vitpeppar"],
+    "instructions": "Blanda ströbröd och mjölk och låt svälla. Riv löken och blanda med färs, ägg och kryddor. Rulla små bullar och stek dem i smör tills de fått fin färg. Koka potatisen mjuk, mosa med varm mjölk och smör. Koka upp grädde, fond och soja i stekpannan och låt sjuda några minuter. Servera köttbullarna med mos, sås och lingon.",
+    "hard": false
+  },
+  {
+    "id": "kalops",
+    "kind": "Gryta",
+    "title": "Kalops",
+    "ingredients": ["1 kg högrev", "2 gula lökar", "3 morötter", "2 msk vetemjöl", "10 kryddpepparkorn", "3 lagerblad", "6 dl vatten", "1 msk kalvfond", "smör till stekning", "kokt potatis och inlagda rödbetor till servering"],
+    "instructions": "Skär köttet i stora tärningar och vänd dem i mjöl. Bryn köttet i smör i omgångar och lägg i en gryta. Skala och skär lök och morötter i bitar och lägg i grytan med kryddpeppar, lagerblad, vatten och fond. Låt sjuda under lock i cirka två timmar tills köttet är mört. Servera med kokt potatis och inlagda rödbetor.",
+    "hard": true
+  },
+  {
+    "id": "janssons",
+    "kind": "Gratäng",
+    "title": "Janssons frestelse",
+    "ingredients": ["1 kg fast potatis", "2 gula lökar", "2 askar ansjovis (à 125 g)", "3 dl vispgrädde", "1 dl mjölk", "2 msk ströbröd", "25 g smör"],
+    "instructions": "Skala potatisen och skär den i tunna stavar. Skiva löken tunt och fräs den mjuk i hälften av smöret. Varva potatis, lök och ansjovis i en smord ugnsform och avsluta med potatis. Häll över grädde, mjölk och lite av spadet från ansjovisen. Strö över ströbröd och klicka över resten av smöret. Gratinera mitt i ugnen på 225 grader i cirka 50 minuter tills potatisen är mjuk och ytan gyllenbrun.",
+    "hard": true
+  },
+  {
+    "id": "raggmunk",
+    "kind": "Husmanskost",
+    "title": "Raggmunk med fläsk och lingon",
+    "ingredients": ["8 mjöliga potatisar", "2 dl vetemjöl", "4 dl mjölk", "2 ägg", "1 tsk salt", "400 g rimmat sidfläsk i skivor", "smör till stekning", "rårörda lingon"],
+    "instructions": "Vispa mjöl, mjölk, ägg och salt till en smet. Skala och riv potatisen grovt och blanda ner i smeten. Stek fläsket knaprigt och håll varmt. Stek tunna raggmunkar i smör, några minuter per sida tills de är krispiga och bruna i kanterna. Servera raggmunkarna med det stekta fläsket och lingon.",
+    "hard": true
+  },
+  {
+    "id": "lax",
+    "kind": "Fisk",
+    "title": "Ugnsbakad lax med dillpotatis",
+    "ingredients": ["600 g laxfilé", "1 kg färskpotatis", "1 knippe dill", "25 g smör", "salt och svartpeppar"],
+    "instructions": "Lägg laxen i en ugnsform, salta och peppra. Baka mitt i ugnen på 150 grader i 20–25 minuter. Koka potatisen mjuk. Smält smöret, hacka dillen och vänd ner potatisen i smör och dill. Servera laxen med dillpotatisen.",
+    "hard": false
+  },
+  {
+    "id": "linssallad",
+    "kind": "Sallad",
+    "title": "Linssallad med fetaost och rostad pumpa",
+    "ingredients": ["2 dl gröna linser", "500 g butternutpumpa", "150 g fetaost", "1 rödlök", "100 g babyspenat", "3 msk olivolja", "1 msk rödvinsvinäger", "salt och svartpeppar"],
+    "instructions": "Koka linserna mjuka och låt svalna. Skär pumpan i tärningar, vänd i hälften av oljan och rosta på 225 grader i 25 minuter. Skiva rödlöken tunt. Vispa resten av oljan med vinäger, salt och peppar. Blanda linser, spenat, pumpa och rödlök med dressingen och smula över fetaosten.",
+    "hard": false
+  },
+  {
+    "id": "artsoppa",
+    "kind": "Soppa",
+    "title": "Ärtsoppa",
+    "ingredients": ["500 g torkade gula ärter", "2 liter vatten", "1 gul lök", "500 g rimmat fläsk", "1 tsk timjan", "1 tsk mejram", "salt", "senap till servering"],
+    "instructions": "Blötlägg ärterna över natten och skölj dem. Koka upp ärterna i vattnet och skumma. Lägg i hackad lök, fläsket och kryddorna. Låt sjuda under lock i cirka en och en halv timme tills ärterna är mjuka. Ta upp fläsket, skär det i bitar och servera det i soppan med senap vid sidan.",
+    "hard": false
+  },
+  {
+    "id": "kycklinggryta",
+    "kind": "Gryta",
+    "title": "Krämig kycklinggryta med ris",
+    "ingredients": ["600 g kycklinglårfilé", "1 gul lök", "1 röd paprika", "2 vitlöksklyftor", "2 dl matlagningsgrädde", "1 dl vatten", "1 msk tomatpuré", "1 tsk paprikapulver", "olja till stekning", "kokt ris till servering"],
+    "instructions": "Skär kycklingen i bitar och bryn i olja. Tillsätt hackad lök, strimlad paprika och pressad vitlök och fräs några minuter. Rör ner tomatpuré och paprikapulver. Häll på grädde och vatten och låt sjuda i 15 minuter. Servera grytan med ris.",
+    "hard": false
+  },
+  {
+    "id": "kladdkaka",
+    "kind": "Dessert",
+    "title": "Kladdkaka med vispad grädde",
+    "ingredients": ["100 g smör", "2 ägg", "2,5 dl strösocker", "1 dl vetemjöl", "4 msk kakao", "1 tsk vaniljsocker", "2 dl vispgrädde"],
+    "instructions": "Smält smöret. Rör ner socker, kakao, vaniljsocker och mjöl. Rör ner äggen. Häll smeten i en smord form och grädda på 175 grader i cirka 15 minuter så att kakan är kladdig i mitten. Låt svalna. Vispa grädden och servera kakan i bitar med en klick grädde.",
+    "hard": false
+  },
+  {
+    "id": "kanelbullar",
+    "kind": "Bakverk",
+    "title": "Kanelbullar",
+    "ingredients": ["25 g jäst", "75 g smör", "2,5 dl mjölk", "0,5 dl strösocker", "1 tsk mald kardemumma", "7 dl vetemjöl", "fyllning: 75 g smör, 0,5 dl socker, 1 msk kanel", "1 ägg till pensling", "pärlsocker"],
+    "instructions": "Smält smöret, tillsätt mjölken och värm till fingervarmt. Lös jästen i degvätskan och tillsätt socker, kardemumma och mjöl. Arbeta degen smidig och låt jäsa i 30 minuter. Kavla ut degen, bred på fyllningen och rulla ihop. Skär i bitar och lägg i formar. Låt jäsa i 30 minuter, pensla med ägg och strö över pärlsocker. Grädda på 225 grader i 8–10 minuter.",
+    "hard": false
+  }
+]

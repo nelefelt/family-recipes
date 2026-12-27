@@ -58,7 +58,7 @@ public sealed class RecipeImageServiceTests
     {
         var cancellationToken = TestContext.Current.CancellationToken;
 
-        await _sut.SetImageAsync(RecipeId, [.. CurrentVersion], new MemoryStream(), cancellationToken);
+        await _sut.SetImageAsync(RecipeId, [.. CurrentVersion], new MemoryStream(), RecipeImageOrigin.Photo, cancellationToken);
 
         var newBlobName = _recipe.ImageBlobName;
         Assert.NotNull(newBlobName);
@@ -73,14 +73,61 @@ public sealed class RecipeImageServiceTests
         await _imageStore.DidNotReceive().DeleteAsync(newBlobName);
     }
 
+    // ADR 0008: the origin travels with the blob name in the one save, so the label always belongs to the image.
+    [Fact]
+    public async Task SetImageAsync_StoresTheOriginWithTheNewBlobNameInTheSameSave()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        string? blobNameAtSave = null;
+        RecipeImageOrigin? originAtSave = null;
+        _recipeRepository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            (blobNameAtSave, originAtSave) = (_recipe.ImageBlobName, _recipe.ImageOrigin);
+            return Task.CompletedTask;
+        });
+
+        var response = await _sut.SetImageAsync(
+            RecipeId, [.. CurrentVersion], new MemoryStream(), RecipeImageOrigin.AiGenerated, cancellationToken);
+
+        Assert.NotEqual(OldBlobName, blobNameAtSave);
+        Assert.Equal(RecipeImageOrigin.AiGenerated, originAtSave);
+        Assert.Equal(RecipeImageOrigin.AiGenerated, response.ImageOrigin);
+        await _recipeRepository.Received(1).SaveChangesAsync(cancellationToken);
+    }
+
+    [Fact]
+    public async Task SetImageAsync_APhotoReplacingAnAiImage_ClearsTheLabel()
+    {
+        _recipe.ImageOrigin = RecipeImageOrigin.AiGenerated;
+
+        var response = await _sut.SetImageAsync(
+            RecipeId, [.. CurrentVersion], new MemoryStream(), RecipeImageOrigin.Photo, TestContext.Current.CancellationToken);
+
+        Assert.Equal(RecipeImageOrigin.Photo, _recipe.ImageOrigin);
+        Assert.Equal(RecipeImageOrigin.Photo, response.ImageOrigin);
+    }
+
+    [Fact]
+    public async Task SetImageAsync_WhenTheSaveConflicts_LeavesTheOriginOfTheOldImage()
+    {
+        _recipe.ImageOrigin = RecipeImageOrigin.Photo;
+        _recipeRepository.SaveChangesAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new DbUpdateConcurrencyException());
+
+        await Assert.ThrowsAsync<RecipeConflictException>(() => _sut.SetImageAsync(
+            RecipeId, [.. CurrentVersion], new MemoryStream(), RecipeImageOrigin.AiGenerated, TestContext.Current.CancellationToken));
+
+        // Nothing was written: the row in the database keeps its old blob name and origin together.
+        await _imageStore.DidNotReceive().DeleteAsync(OldBlobName);
+    }
+
     [Fact]
     public async Task SetImageAsync_EachUpload_GetsANewName()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
 
-        await _sut.SetImageAsync(RecipeId, [.. CurrentVersion], new MemoryStream(), cancellationToken);
+        await _sut.SetImageAsync(RecipeId, [.. CurrentVersion], new MemoryStream(), RecipeImageOrigin.Photo, cancellationToken);
         var firstName = _recipe.ImageBlobName;
-        await _sut.SetImageAsync(RecipeId, [.. CurrentVersion], new MemoryStream(), cancellationToken);
+        await _sut.SetImageAsync(RecipeId, [.. CurrentVersion], new MemoryStream(), RecipeImageOrigin.Photo, cancellationToken);
 
         Assert.NotEqual(firstName, _recipe.ImageBlobName);
         Assert.NotEqual(OldBlobName, firstName);
@@ -90,7 +137,7 @@ public sealed class RecipeImageServiceTests
     public async Task SetImageAsync_WhenVersionIsStale_ThrowsConflictBeforeProcessingOrUploading()
     {
         await Assert.ThrowsAsync<RecipeConflictException>(() => _sut.SetImageAsync(
-            RecipeId, [0, 0, 0, 0, 0, 0, 0, 1], new MemoryStream(), TestContext.Current.CancellationToken));
+            RecipeId, [0, 0, 0, 0, 0, 0, 0, 1], new MemoryStream(), RecipeImageOrigin.Photo, TestContext.Current.CancellationToken));
 
         await _imageProcessor.DidNotReceive().ToWebpAsync(Arg.Any<Stream>(), Arg.Any<CancellationToken>());
         await AssertStorageUntouchedAsync();
@@ -103,7 +150,7 @@ public sealed class RecipeImageServiceTests
             .Returns(new User { Id = 2, ExternalTenantId = "tenant-1", ExternalUserId = "user-b", Name = "User B" });
 
         await Assert.ThrowsAsync<RecipeForbiddenException>(() => _sut.SetImageAsync(
-            RecipeId, [.. CurrentVersion], new MemoryStream(), TestContext.Current.CancellationToken));
+            RecipeId, [.. CurrentVersion], new MemoryStream(), RecipeImageOrigin.Photo, TestContext.Current.CancellationToken));
 
         await AssertStorageUntouchedAsync();
     }
@@ -114,7 +161,7 @@ public sealed class RecipeImageServiceTests
         _recipeRepository.GetByIdForUpdateAsync(RecipeId, Arg.Any<CancellationToken>()).Returns((Recipe?)null);
 
         await Assert.ThrowsAsync<RecipeNotFoundException>(() => _sut.SetImageAsync(
-            RecipeId, [.. CurrentVersion], new MemoryStream(), TestContext.Current.CancellationToken));
+            RecipeId, [.. CurrentVersion], new MemoryStream(), RecipeImageOrigin.Photo, TestContext.Current.CancellationToken));
 
         await AssertStorageUntouchedAsync();
     }
@@ -126,7 +173,7 @@ public sealed class RecipeImageServiceTests
             .ThrowsAsync(new InvalidRecipeImageException("Not an image."));
 
         await Assert.ThrowsAsync<InvalidRecipeImageException>(() => _sut.SetImageAsync(
-            RecipeId, [.. CurrentVersion], new MemoryStream(), TestContext.Current.CancellationToken));
+            RecipeId, [.. CurrentVersion], new MemoryStream(), RecipeImageOrigin.Photo, TestContext.Current.CancellationToken));
 
         Assert.Equal(OldBlobName, _recipe.ImageBlobName);
         await AssertStorageUntouchedAsync();
@@ -139,7 +186,7 @@ public sealed class RecipeImageServiceTests
             .ThrowsAsync(new IOException("Storage is down."));
 
         await Assert.ThrowsAsync<IOException>(() => _sut.SetImageAsync(
-            RecipeId, [.. CurrentVersion], new MemoryStream(), TestContext.Current.CancellationToken));
+            RecipeId, [.. CurrentVersion], new MemoryStream(), RecipeImageOrigin.Photo, TestContext.Current.CancellationToken));
 
         await _recipeRepository.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
         await _imageStore.DidNotReceive().DeleteAsync(Arg.Any<string>());
@@ -155,7 +202,7 @@ public sealed class RecipeImageServiceTests
             .Returns(Task.CompletedTask);
 
         await Assert.ThrowsAsync<RecipeConflictException>(() => _sut.SetImageAsync(
-            RecipeId, [.. CurrentVersion], new MemoryStream(), TestContext.Current.CancellationToken));
+            RecipeId, [.. CurrentVersion], new MemoryStream(), RecipeImageOrigin.Photo, TestContext.Current.CancellationToken));
 
         Assert.NotNull(uploadedName);
         await _imageStore.Received(1).DeleteAsync(uploadedName);
@@ -172,7 +219,7 @@ public sealed class RecipeImageServiceTests
             .Returns(new Recipe { Title = "Pancakes", Instructions = "Mix", ImageBlobName = OldBlobName });
 
         await Assert.ThrowsAsync<TimeoutException>(() => _sut.SetImageAsync(
-            RecipeId, [.. CurrentVersion], new MemoryStream(), TestContext.Current.CancellationToken));
+            RecipeId, [.. CurrentVersion], new MemoryStream(), RecipeImageOrigin.Photo, TestContext.Current.CancellationToken));
 
         await _imageStore.Received(1).DeleteAsync(uploadedName());
         await _imageStore.DidNotReceive().DeleteAsync(OldBlobName);
@@ -186,7 +233,7 @@ public sealed class RecipeImageServiceTests
             .Returns(_ => new Recipe { Title = "Pancakes", Instructions = "Mix", ImageBlobName = uploadedName() });
 
         await Assert.ThrowsAsync<TimeoutException>(() => _sut.SetImageAsync(
-            RecipeId, [.. CurrentVersion], new MemoryStream(), TestContext.Current.CancellationToken));
+            RecipeId, [.. CurrentVersion], new MemoryStream(), RecipeImageOrigin.Photo, TestContext.Current.CancellationToken));
 
         await _imageStore.DidNotReceive().DeleteAsync(Arg.Any<string>());
     }
@@ -199,7 +246,7 @@ public sealed class RecipeImageServiceTests
             .ThrowsAsync(new TimeoutException("Still down."));
 
         await Assert.ThrowsAsync<TimeoutException>(() => _sut.SetImageAsync(
-            RecipeId, [.. CurrentVersion], new MemoryStream(), TestContext.Current.CancellationToken));
+            RecipeId, [.. CurrentVersion], new MemoryStream(), RecipeImageOrigin.Photo, TestContext.Current.CancellationToken));
 
         await _imageStore.DidNotReceive().DeleteAsync(Arg.Any<string>());
     }
@@ -209,10 +256,14 @@ public sealed class RecipeImageServiceTests
     {
         var cancellationToken = TestContext.Current.CancellationToken;
 
+        _recipe.ImageOrigin = RecipeImageOrigin.AiGenerated;
+
         var response = await _sut.RemoveImageAsync(RecipeId, [.. CurrentVersion], cancellationToken);
 
         Assert.Null(_recipe.ImageBlobName);
+        Assert.Null(_recipe.ImageOrigin);
         Assert.Null(response.ImageUrl);
+        Assert.Null(response.ImageOrigin);
         Received.InOrder(() =>
         {
             _recipeRepository.PrepareConcurrencyCheck(_recipe, Arg.Is<byte[]>(v => v.SequenceEqual(CurrentVersion)));

@@ -5,6 +5,7 @@ using FamilyRecipes.Api.Data;
 using FamilyRecipes.Api.Exceptions;
 using FamilyRecipes.Api.Images;
 using FamilyRecipes.Api.Logging;
+using FamilyRecipes.Api.RecipeImageGeneration;
 using FamilyRecipes.Api.RecipeImport;
 using FamilyRecipes.Api.Repositories;
 using FamilyRecipes.Api.Services;
@@ -103,6 +104,25 @@ try
     builder.Services.AddSingleton<IRecipeReader, ClaudeRecipeReader>();
     builder.Services.AddScoped<IRecipeImportService, RecipeImportService>();
 
+    // AI-generated recipe images (ADR 0008). Like import, the API key is optional at start: without it, 503.
+    var recipeImageGenerationOptions = builder.Services.AddOptions<RecipeImageGenerationOptions>()
+        .Bind(builder.Configuration.GetSection(RecipeImageGenerationOptions.SectionName))
+        .ValidateDataAnnotations();
+
+    if (!isOpenApiBuild)
+    {
+        recipeImageGenerationOptions.ValidateOnStart();
+    }
+
+    // The generator keeps its own time limit, so the client has none, and no retry handler is added.
+    builder.Services.AddHttpClient<IRecipeImageGenerator, OpenAiRecipeImageGenerator>(client =>
+    {
+        client.BaseAddress = OpenAiRecipeImageGenerator.BaseAddress;
+        client.Timeout = Timeout.InfiniteTimeSpan;
+    });
+    builder.Services.AddScoped<IRecipeImageGenerationService, RecipeImageGenerationService>();
+    builder.Services.AddRecipeImageGenerationRateLimiting();
+
     builder.Services.AddHttpContextAccessor();
 
     builder.Services.AddScoped<
@@ -177,6 +197,8 @@ try
     app.UseCors("Frontend");
     app.UseAuthentication();
     app.UseAuthorization();
+    // After authentication, so the image limits can tell family members apart.
+    app.UseRateLimiter();
 
     app.MapControllers();
     // Liveness: the API answers. It does not touch the database, so the deploy smoke test never wakes it.

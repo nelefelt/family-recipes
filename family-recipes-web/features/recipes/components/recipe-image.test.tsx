@@ -41,6 +41,7 @@ const savedRecipe: RecipeResponse = {
   ingredients: [{ id: 1, name: "Pasta", amount: null, unit: null }],
   categories: [],
   imageUrl: null,
+  imageOrigin: null,
   version: "AAAAAAAAB9E=",
 };
 

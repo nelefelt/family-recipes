@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using FamilyRecipes.Api.DTOs.Responses;
 using FamilyRecipes.Api.Images;
+using FamilyRecipes.Api.Models;
 using FamilyRecipes.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -38,8 +39,16 @@ public class RecipeImageController(IRecipeImageService recipeImageService) : Con
         [FromHeader(Name = VersionHeader), Required] string recipeVersion,
         // JPEG, PNG or WebP, at most 5 MB and 4096 × 4096 pixels. Stored as WebP.
         IFormFile image,
+        // Photo (the default) or AiGenerated (ADR 0008). By name only.
+        [FromForm] string? origin,
         CancellationToken cancellationToken)
     {
+        if (!TryParseOrigin(origin, out var imageOrigin))
+        {
+            ModelState.AddModelError(nameof(origin), "The origin must be Photo or AiGenerated.");
+            return ValidationProblem(ModelState);
+        }
+
         if (image.Length > RecipeImageProcessor.MaxUploadBytes)
         {
             return Problem(
@@ -54,7 +63,7 @@ public class RecipeImageController(IRecipeImageService recipeImageService) : Con
         }
 
         await using var stream = image.OpenReadStream();
-        var recipe = await recipeImageService.SetImageAsync(recipeId, version, stream, cancellationToken);
+        var recipe = await recipeImageService.SetImageAsync(recipeId, version, stream, imageOrigin, cancellationToken);
 
         return Ok(recipe);
     }
@@ -91,6 +100,28 @@ public class RecipeImageController(IRecipeImageService recipeImageService) : Con
             version = [];
             return false;
         }
+    }
+
+    // Missing means a photo. Otherwise the exact name: Enum.TryParse would also take "1" or "aigenerated".
+    private static bool TryParseOrigin(string? value, out RecipeImageOrigin origin)
+    {
+        origin = RecipeImageOrigin.Photo;
+
+        if (value is null)
+        {
+            return true;
+        }
+
+        foreach (var candidate in Enum.GetValues<RecipeImageOrigin>())
+        {
+            if (candidate.ToString() == value)
+            {
+                origin = candidate;
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private ActionResult InvalidVersion()

@@ -30,6 +30,7 @@ const createdRecipe: RecipeResponse = {
   ingredients: [{ id: 1, name: "Pasta", amount: null, unit: null }],
   categories: [],
   imageUrl: null,
+  imageOrigin: null,
 };
 
 const fillIngredientAndStep = async (user: UserEvent) => {

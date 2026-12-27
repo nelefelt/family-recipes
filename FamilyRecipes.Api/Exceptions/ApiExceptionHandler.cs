@@ -1,3 +1,4 @@
+using FamilyRecipes.Api.RecipeImageGeneration;
 using FamilyRecipes.Api.RecipeImport;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
@@ -49,6 +50,22 @@ public class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : IExcepti
                 StatusCodes.Status503ServiceUnavailable,
                 "Recipe import unavailable",
                 exception.Message),
+            RecipeImageGenerationException { Failure: RecipeImageGenerationFailure.Refused } => (
+                StatusCodes.Status422UnprocessableEntity,
+                "Recipe image refused",
+                exception.Message),
+            RecipeImageGenerationException { Failure: RecipeImageGenerationFailure.SpendLimitReached } => (
+                StatusCodes.Status503ServiceUnavailable,
+                "Recipe image generation paused",
+                exception.Message),
+            RecipeImageGenerationException { Failure: RecipeImageGenerationFailure.TimedOut } => (
+                StatusCodes.Status504GatewayTimeout,
+                "Recipe image generation timed out",
+                exception.Message),
+            RecipeImageGenerationException => (
+                StatusCodes.Status503ServiceUnavailable,
+                "Recipe image generation unavailable",
+                exception.Message),
             CurrentUserIdentityException => (
                 StatusCodes.Status401Unauthorized,
                 "Invalid user identity",
@@ -68,6 +85,8 @@ public class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : IExcepti
             case InvalidRecipeImageException:
             // ClaudeRecipeReader has already logged why.
             case RecipeImportException:
+            // OpenAiRecipeImageGenerator has already logged why.
+            case RecipeImageGenerationException:
                 break;
             case CurrentUserIdentityException:
                 logger.LogWarning(exception, "The current user identity is invalid.");

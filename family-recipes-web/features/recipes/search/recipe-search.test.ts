@@ -40,6 +40,7 @@ const recipe = (
     ingredients: (options.ingredients ?? []).map((name, index) => ({ id: index + 1, name, amount: null, unit: null })),
     categories: options.categories ?? [],
     imageUrl: null,
+    imageOrigin: null,
     version: "AAAAAAAAB9E=",
   };
 };

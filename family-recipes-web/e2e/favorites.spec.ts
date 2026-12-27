@@ -64,7 +64,8 @@ test("marks a favourite, finds it under Favoriter after a reload, and undoes a r
   await page.getByRole("button", { name: "Ångra" }).click();
   await expect(recipeCards(page)).toHaveText([salmon.title]);
 
-  await page.getByRole("button", { name: "Recept" }).click();
+  // Exact: the "Visa alla recept" button in the empty state can still be on its way out after Ångra.
+  await page.getByRole("button", { name: "Recept", exact: true }).click();
   await expect(recipeCards(page)).toHaveText([cake.title, salmon.title]);
   await expect(page.getByRole("button", { name: `Favorit: ${cake.title}` })).toHaveAttribute("aria-pressed", "false");
 });

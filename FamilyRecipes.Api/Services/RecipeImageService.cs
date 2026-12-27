@@ -22,6 +22,7 @@ public class RecipeImageService(
         int recipeId,
         byte[] version,
         Stream image,
+        RecipeImageOrigin origin,
         CancellationToken cancellationToken)
     {
         var recipe = await GetOwnedRecipeAtVersionAsync(recipeId, version, cancellationToken);
@@ -33,7 +34,9 @@ public class RecipeImageService(
         await imageStore.UploadAsync(newBlobName, webp, cancellationToken);
 
         var oldBlobName = recipe.ImageBlobName;
+        // Both in the same row update, so the label can never belong to another image (ADR 0008).
         recipe.ImageBlobName = newBlobName;
+        recipe.ImageOrigin = origin;
 
         try
         {
@@ -72,6 +75,7 @@ public class RecipeImageService(
         }
 
         recipe.ImageBlobName = null;
+        recipe.ImageOrigin = null;
 
         // If this fails, the recipe may still point at the blob, so the blob is kept.
         await SaveAsync(recipe, version, cancellationToken);

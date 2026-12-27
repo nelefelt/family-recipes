@@ -106,6 +106,8 @@ export const CreateRecipeForm = () => {
   };
 
   const handleSubmit = (values: RecipeFormValues) => {
+    // Saved without an image still being generated: a late one must not turn up after the recipe is saved.
+    imageSelection.cancelGeneration();
     createRecipeMutation.mutate(
       { request: toCreateRecipeRequest(values), idempotencyKey },
       {
@@ -164,7 +166,13 @@ export const CreateRecipeForm = () => {
             onDismissWarnings={() => setImportWarnings(null)}
           />
         }
-        imageField={<RecipeImageField selection={imageSelection} disabled={isSaving || savedRecipe !== null} />}
+        imageField={(getValues) => (
+          <RecipeImageField
+            selection={imageSelection}
+            getRecipeValues={getValues}
+            disabled={isSaving || savedRecipe !== null}
+          />
+        )}
         errorMessage={
           savedRecipe !== null && imageError !== null
             ? `Receptet är sparat, men bilden kunde inte sparas. ${imageError.message}`

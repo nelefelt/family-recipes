@@ -27,6 +27,8 @@ public static class RecipeMapper
             Ingredients = recipe.Ingredients.Select(ingredient => ingredient.ToResponse()).ToList(),
             Categories = recipe.Categories.Select(assignment => assignment.Category).Order().ToList(),
             ImageUrl = imageUrl?.AbsoluteUri,
+            // A row from before the column existed has an image but no origin: that image is a photo.
+            ImageOrigin = recipe.ImageBlobName is null ? null : recipe.ImageOrigin ?? RecipeImageOrigin.Photo,
             Version = recipe.RowVersion
         };
     }

@@ -23,7 +23,15 @@ public sealed class RecipeImageProcessor : IRecipeImageProcessor
 
     private static readonly SKSamplingOptions ResizeSampling = new(SKCubicResampler.Mitchell);
 
-    public async Task<Stream> ToWebpAsync(Stream image, CancellationToken cancellationToken)
+    public Task<Stream> ToWebpAsync(Stream image, CancellationToken cancellationToken) =>
+        ProcessAsync(image, SKWebpEncoderCompression.Lossy, cancellationToken);
+
+    // The same checks, resizing and metadata removal, but lossless: the preview of an AI-generated image is
+    // compressed only once, when it is saved through ToWebpAsync (ADR 0008).
+    public Task<Stream> ToLosslessWebpAsync(Stream image, CancellationToken cancellationToken) =>
+        ProcessAsync(image, SKWebpEncoderCompression.Lossless, cancellationToken);
+
+    private static async Task<Stream> ProcessAsync(Stream image, SKWebpEncoderCompression compression, CancellationToken cancellationToken)
     {
         // The controller has already limited the upload to MaxUploadBytes.
         using var input = new MemoryStream();
@@ -49,7 +57,7 @@ public sealed class RecipeImageProcessor : IRecipeImageProcessor
         using var resized = Resize(decoded);
         using var oriented = ApplyOrientation(resized, codec.EncodedOrigin);
 
-        return Encode(oriented);
+        return Encode(oriented, compression);
     }
 
     // Decodes the first frame straight into sRGB. Phone photos are often Display P3, and the stored WebP carries
@@ -129,11 +137,11 @@ public sealed class RecipeImageProcessor : IRecipeImageProcessor
         return oriented;
     }
 
-    // Lossy WebP at quality 80. Skia writes no EXIF or XMP, so camera metadata such as GPS position is gone.
-    private static MemoryStream Encode(SKBitmap bitmap)
+    // WebP at quality 80, lossy unless asked. Skia writes no EXIF or XMP, so metadata such as GPS position is gone.
+    private static MemoryStream Encode(SKBitmap bitmap, SKWebpEncoderCompression compression)
     {
         using var pixels = bitmap.PeekPixels();
-        using var webp = pixels.Encode(new SKWebpEncoderOptions(SKWebpEncoderCompression.Lossy, WebpQuality))
+        using var webp = pixels.Encode(new SKWebpEncoderOptions(compression, WebpQuality))
             ?? throw new InvalidOperationException("Skia could not encode the image as WebP.");
 
         var output = new MemoryStream();
