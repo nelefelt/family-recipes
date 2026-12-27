@@ -79,6 +79,22 @@ public sealed class RecipeImportMapperTests
         Assert.Equal([RecipeCategory.Fish, RecipeCategory.Shellfish, RecipeCategory.MainCourse], response.Categories);
     }
 
+    // The form takes 1–99. A number outside that is a reading error, so the field is left empty.
+    [Theory]
+    [InlineData(4, 4)]
+    [InlineData(1, 1)]
+    [InlineData(99, 99)]
+    [InlineData(0, null)]
+    [InlineData(100, null)]
+    [InlineData(-2, null)]
+    [InlineData(null, null)]
+    public void ToResponse_KeepsOnlyPortionsTheFormAccepts(int? read, int? expected)
+    {
+        var response = RecipeImportMapper.ToResponse(Recipe(portions: read));
+
+        Assert.Equal(expected, response.Portions);
+    }
+
     [Fact]
     public void IsEmpty_WithOnlyWarnings_IsTrue()
     {
@@ -93,7 +109,8 @@ public sealed class RecipeImportMapperTests
         IReadOnlyList<ReadIngredient>? ingredients = null,
         IReadOnlyList<string>? steps = null,
         IReadOnlyList<string>? warnings = null,
-        IReadOnlyList<RecipeCategory>? categories = null) =>
+        IReadOnlyList<RecipeCategory>? categories = null,
+        int? portions = null) =>
         new(
             RecipeFound: true,
             title,
@@ -101,5 +118,6 @@ public sealed class RecipeImportMapperTests
             ingredients ?? [new ReadIngredient("Mjölk", 6, "dl")],
             steps ?? ["Vispa ihop allt."],
             warnings ?? [],
-            categories ?? []);
+            categories ?? [],
+            portions);
 }

@@ -33,6 +33,7 @@ const savedRecipe: RecipeResponse = {
   id: recipeId,
   title: "Lasagne",
   description: null,
+  portions: null,
   instructions: "Koka pastan",
   createdByUserId: currentUser.id,
   createdByUserName: currentUser.name,

@@ -5,6 +5,10 @@ public class Recipe
     public int Id { get; set; }
     public required string Title { get; set; }
     public string? Description { get; set; }
+
+    // How many portions the recipe makes as written, 1–99, or null when it does not say (ADR 0009).
+    public int? Portions { get; set; }
+
     public required string Instructions { get; set; }
     public int CreatedByUserId { get; set; }
     public User CreatedByUser { get; set; } = null!;

@@ -14,6 +14,7 @@ const { routerReplace } = vi.hoisted(() => ({ routerReplace: vi.fn() }));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: routerReplace }),
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 
 const recipeId = 7;
@@ -24,6 +25,7 @@ const existingRecipe: RecipeResponse = {
   id: recipeId,
   title: "Gammal titel",
   description: null,
+  portions: null,
   instructions: "Koka pastan",
   createdByUserId: currentUser.id,
   createdByUserName: currentUser.name,
@@ -72,6 +74,7 @@ describe("EditRecipeForm", () => {
     expect(requestBody).toEqual({
       title: "Ny titel",
       description: null,
+      portions: null,
       instructions: "Koka pastan",
       ingredients: [{ name: "Pasta", amount: 250, unit: "g" }],
       categories: [],
@@ -285,5 +288,60 @@ describe("EditRecipeForm", () => {
 
     await waitFor(() => expect(routerReplace).toHaveBeenCalledWith(`/recipes/${recipeId}`));
     expect(sentCategories).toEqual([[]]);
+  });
+
+  // The form holds the recipe as written. Portions chosen on the recipe page never reach it (ADR 0009).
+  it("opens with the stored amounts and portions after a scaled view, and changing portions leaves the amounts", async () => {
+    const storedRecipe: RecipeResponse = {
+      ...existingRecipe,
+      portions: 4,
+      ingredients: [{ id: 1, name: "köttfärs", amount: 500, unit: "g" }],
+    };
+    let sent: UpdateRecipeRequest | undefined;
+    server.use(
+      http.put(`${apiBaseUrl}/api/users/me`, () => HttpResponse.json(currentUser)),
+      http.get(recipeUrl, () => HttpResponse.json(storedRecipe)),
+      http.put(recipeUrl, async ({ request }) => {
+        sent = (await request.json()) as UpdateRecipeRequest;
+        return HttpResponse.json(storedRecipe);
+      }),
+    );
+    // As if the recipe page had been showing 6 portions.
+    window.history.replaceState(null, "", `/recipes/${recipeId}/edit?portions=6`);
+    const { user } = renderWithProviders(<EditRecipeForm recipeId={recipeId} />);
+
+    const portions = await screen.findByLabelText("Räcker till");
+    expect(portions).toHaveValue("4");
+    expect(screen.getByLabelText("Ingrediens 1")).toHaveValue("500 g köttfärs");
+
+    await user.clear(portions);
+    await user.type(portions, "6");
+    expect(screen.getByLabelText("Ingrediens 1")).toHaveValue("500 g köttfärs");
+    await user.click(screen.getByRole("button", { name: "Spara" }));
+
+    await waitFor(() => expect(sent).toBeDefined());
+    expect(sent?.portions).toBe(6);
+    expect(sent?.ingredients).toEqual([{ name: "köttfärs", amount: 500, unit: "g" }]);
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("saves empty portions as null", async () => {
+    const storedRecipe: RecipeResponse = { ...existingRecipe, portions: 4 };
+    let sent: UpdateRecipeRequest | undefined;
+    server.use(
+      http.put(`${apiBaseUrl}/api/users/me`, () => HttpResponse.json(currentUser)),
+      http.get(recipeUrl, () => HttpResponse.json(storedRecipe)),
+      http.put(recipeUrl, async ({ request }) => {
+        sent = (await request.json()) as UpdateRecipeRequest;
+        return HttpResponse.json(storedRecipe);
+      }),
+    );
+    const { user } = renderWithProviders(<EditRecipeForm recipeId={recipeId} />);
+
+    await user.clear(await screen.findByLabelText("Räcker till"));
+    await user.click(screen.getByRole("button", { name: "Spara" }));
+
+    await waitFor(() => expect(sent).toBeDefined());
+    expect(sent?.portions).toBeNull();
   });
 });

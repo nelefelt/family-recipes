@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { isRecipeCategory, type RecipeCategory } from "@/features/recipes/categories";
 import { parseAmount } from "@/features/recipes/mappers/amount";
+import { maxPortions, minPortions, parsePortions } from "@/features/recipes/portions";
 
 const ingredientSchema = z.object({
   amount: z
@@ -17,6 +18,14 @@ const ingredientSchema = z.object({
 export const recipeFormSchema = z.object({
   title: z.string().trim().min(1, "Ange en titel.").max(200, "Titeln får vara högst 200 tecken."),
   description: z.string().trim().max(2000, "Beskrivningen får vara högst 2 000 tecken."),
+  // Optional. Empty means the recipe does not say how many portions it makes.
+  portions: z
+    .string()
+    .trim()
+    .refine(
+      (value) => value === "" || parsePortions(value) !== null,
+      `Ange ett heltal mellan ${minPortions} och ${maxPortions}.`,
+    ),
   instructions: z
     .string()
     .trim()

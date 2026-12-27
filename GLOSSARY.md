@@ -12,6 +12,10 @@ _Avoid_: User, guest, member
 A dish a family member has written down, with ingredients and instructions. Only its creator can change or delete it.
 _Avoid_: Dish, entry
 
+**Portions**:
+How many portions a **Recipe** makes as written, a whole number such as 4. A **Recipe** may leave it out, and then it says nothing about how many it makes. A count of pieces, such as 20 buns, is not portions.
+_Avoid_: Servings, yield, persons, people
+
 **Category**:
 One label from a fixed list the family shares, such as fish or dessert, that says what kind of dish a **Recipe** is. Each belongs to either **Main ingredient** or **Dish type**. A **Recipe** can have any number of categories from each, including none, and family members cannot invent new ones.
 _Avoid_: Tag, label

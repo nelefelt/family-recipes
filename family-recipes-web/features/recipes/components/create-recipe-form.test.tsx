@@ -21,6 +21,7 @@ const createdRecipe: RecipeResponse = {
   id: 1,
   title: "Lasagne",
   description: null,
+  portions: null,
   instructions: "Koka pastan",
   createdByUserId: 1,
   createdByUserName: "Test",
@@ -183,6 +184,7 @@ describe("CreateRecipeForm", () => {
     expect(requestBody).toEqual({
       title: "Lasagne",
       description: null,
+      portions: null,
       instructions: "Koka pastan",
       ingredients: [{ name: "Pasta", amount: null, unit: null }],
       categories: [],
@@ -264,5 +266,49 @@ describe("CreateRecipeForm", () => {
 
     await waitFor(() => expect(routerReplace).toHaveBeenCalledWith("/"));
     expect(requestBody?.categories).toEqual(["Meat", "MainCourse"]);
+  });
+
+  it("sends the portions the user types", async () => {
+    const sent: (number | null | undefined)[] = [];
+    server.use(
+      http.post(recipesUrl, async ({ request }) => {
+        sent.push(((await request.json()) as CreateRecipeRequest).portions);
+        return HttpResponse.json(createdRecipe, { status: 201 });
+      }),
+    );
+    const { user } = renderWithProviders(<CreateRecipeForm />);
+
+    const portions = screen.getByLabelText("Räcker till");
+    expect(portions).toHaveValue("");
+    expect(portions).toHaveAttribute("placeholder", "–");
+    expect(portions).toHaveAttribute("inputmode", "numeric");
+    expect(portions).toHaveAccessibleDescription("portioner (valfritt)");
+
+    await user.type(screen.getByLabelText("Titel"), "Lasagne");
+    await fillIngredientAndStep(user);
+    await user.type(portions, "6");
+    await user.click(screen.getByRole("button", { name: "Spara" }));
+
+    await waitFor(() => expect(sent).toEqual([6]));
+  });
+
+  it.each(["0", "1,5", "ab"])("explains that %j is not a number of portions and sends nothing", async (value) => {
+    let createRequestCount = 0;
+    server.use(
+      http.post(recipesUrl, () => {
+        createRequestCount += 1;
+        return HttpResponse.json(createdRecipe, { status: 201 });
+      }),
+    );
+    const { user } = renderWithProviders(<CreateRecipeForm />);
+
+    await user.type(screen.getByLabelText("Titel"), "Lasagne");
+    await fillIngredientAndStep(user);
+    await user.type(screen.getByLabelText("Räcker till"), value);
+    await user.click(screen.getByRole("button", { name: "Spara" }));
+
+    expect(await screen.findByText("Ange ett heltal mellan 1 och 99.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Räcker till")).toHaveAttribute("aria-invalid", "true");
+    expect(createRequestCount).toBe(0);
   });
 });

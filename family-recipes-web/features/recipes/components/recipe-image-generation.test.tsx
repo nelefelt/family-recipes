@@ -37,6 +37,7 @@ const savedRecipe: RecipeResponse = {
   id: recipeId,
   title: "Kalops",
   description: null,
+  portions: null,
   instructions: "Bryn köttet",
   createdByUserId: currentUser.id,
   createdByUserName: currentUser.name,

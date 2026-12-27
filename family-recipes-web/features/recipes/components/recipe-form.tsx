@@ -206,6 +206,36 @@ export const RecipeForm = ({
               <legend className="font-sans text-base font-bold text-foreground">Ingredienser</legend>
             </div>
 
+            {/* Read like a cookbook: the amounts below make this many portions. One row, also on a phone.
+                Optional: empty means the recipe does not say, and its page then has no portion picker. */}
+            <div className="flex flex-col gap-1.5 pb-1">
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-foreground">
+                <Label htmlFor="recipe-portions" className="text-sm font-normal text-foreground">
+                  Räcker till
+                </Label>
+                <Input
+                  id="recipe-portions"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  maxLength={2}
+                  placeholder="–"
+                  aria-invalid={Boolean(errors.portions)}
+                  aria-describedby={`recipe-portions-unit${errors.portions ? " recipe-portions-error" : ""}`}
+                  className={`w-16 text-center ${fieldClassName}`}
+                  {...register("portions")}
+                />
+                <span id="recipe-portions-unit">
+                  portioner <span className="text-muted-foreground">(valfritt)</span>
+                </span>
+              </div>
+              {errors.portions ? (
+                <p id="recipe-portions-error" role="alert" className="px-1 text-xs font-medium text-destructive">
+                  {errors.portions.message}
+                </p>
+              ) : null}
+            </div>
+
             {/* Under the heading, so it is read before the first ingredient is written. */}
             <p className="text-sm text-muted-foreground">
               En ingrediens per rad, till exempel 2 dl mjölk. Du kan klistra in en hel lista.

@@ -7,6 +7,10 @@ public class RecipeResponse
     public required int Id { get; set; }
     public required string Title { get; set; }
     public required string? Description { get; set; }
+
+    // Null when the recipe does not say. The web app scales ingredient amounts from it for display only (ADR 0009).
+    public required int? Portions { get; set; }
+
     public required string Instructions { get; set; }
     public required int CreatedByUserId { get; set; }
     public required string CreatedByUserName { get; set; }

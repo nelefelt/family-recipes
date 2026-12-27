@@ -34,7 +34,8 @@ public sealed class RecipeImportTests(FamilyRecipesApiFactory factory) : Integra
             [new ReadIngredient("Vetemjöl", 2.5m, "dl"), new ReadIngredient("Salt, efter smak", null, null)],
             ["Vispa ihop allt.", "Stek i smör."],
             ["Mängden mjölk gick inte att läsa. Fyll i den själv."],
-            [RecipeCategory.Dessert, RecipeCategory.Breakfast]);
+            [RecipeCategory.Dessert, RecipeCategory.Breakfast],
+            Portions: 4);
         await using var app = CreateApp();
         using var client = app.CreateAuthenticatedClient("user-a", "User A");
 
@@ -49,6 +50,7 @@ public sealed class RecipeImportTests(FamilyRecipesApiFactory factory) : Integra
         Assert.Null(body.Ingredients[1].Amount);
         Assert.Single(body.Warnings);
         Assert.Equal([RecipeCategory.Breakfast, RecipeCategory.Dessert], body.Categories);
+        Assert.Equal(4, body.Portions);
         Assert.Equal(Jpeg, Assert.Single(_reader.LastImages!).Data);
         Assert.Empty(await GetUsersAsync());
     }

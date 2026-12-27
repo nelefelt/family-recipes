@@ -951,6 +951,8 @@ export interface components {
         CreateRecipeRequest: {
             title: string;
             description?: null | string;
+            /** Format: int32 */
+            portions?: null | number;
             instructions: string;
             ingredients: components["schemas"]["IngredientRequest"][];
             categories?: null | components["schemas"]["RecipeCategory"][];
@@ -1000,6 +1002,8 @@ export interface components {
         RecipeImportResponse: {
             title: string;
             description: null | string;
+            /** Format: int32 */
+            portions: null | number;
             ingredients: components["schemas"]["RecipeImportIngredientResponse"][];
             instructions: string;
             warnings: string[];
@@ -1010,6 +1014,8 @@ export interface components {
             id: number;
             title: string;
             description: null | string;
+            /** Format: int32 */
+            portions: null | number;
             instructions: string;
             /** Format: int32 */
             createdByUserId: number;
@@ -1030,6 +1036,8 @@ export interface components {
         UpdateRecipeRequest: {
             title: string;
             description?: null | string;
+            /** Format: int32 */
+            portions?: null | number;
             instructions: string;
             ingredients: components["schemas"]["IngredientRequest"][];
             categories?: null | components["schemas"]["RecipeCategory"][];

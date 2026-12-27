@@ -1,6 +1,7 @@
 import type { GenerateRecipeImageRequest } from "@/features/recipes/api/generate-recipe-image";
 import { parseAmount } from "@/features/recipes/mappers/amount";
 import { removeEmptyInstructionSteps } from "@/features/recipes/mappers/instruction-steps";
+import { parsePortions } from "@/features/recipes/portions";
 import type { RecipeFormValues } from "@/features/recipes/schemas/recipe-form-schema";
 import type { CreateRecipeRequest, UpdateRecipeRequest } from "@/features/recipes/types/recipe";
 
@@ -29,6 +30,8 @@ function toRecipeRequest(values: RecipeFormValues) {
   return {
     title: values.title.trim(),
     description: toNullableText(values.description),
+    // Empty is null: the recipe does not say how many portions it makes.
+    portions: parsePortions(values.portions),
     instructions: removeEmptyInstructionSteps(values.instructions),
     ingredients: values.ingredients.map((ingredient) => ({
       name: ingredient.name.trim(),

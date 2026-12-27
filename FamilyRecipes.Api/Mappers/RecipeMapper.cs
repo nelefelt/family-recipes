@@ -19,6 +19,7 @@ public static class RecipeMapper
             Id = recipe.Id,
             Title = recipe.Title,
             Description = recipe.Description,
+            Portions = recipe.Portions,
             Instructions = recipe.Instructions,
             CreatedByUserId = recipe.CreatedByUserId,
             CreatedByUserName = recipe.CreatedByUser.Name,
