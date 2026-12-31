@@ -23,12 +23,23 @@
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
     <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="10.0.11" />
-    <PackageReference Include="Microsoft.Identity.Web" Version="4.14.2" />
+    <PackageReference Include="Microsoft.Identity.Web" Version="4.19.0" />
     <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
     <PackageReference Include="Serilog.Sinks.Console" Version="6.1.1" />
     <PackageReference Include="SkiaSharp" Version="4.159.0" />
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
     <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="10.2.3" />
+  </ItemGroup>
+
+  <ItemGroup Label="Transitive security pins">
+    <!--
+      Not used directly. Microsoft.Identity.Web 4.19.0 depends on Microsoft.IdentityModel.Tokens 8.23.0,
+      which asks for Microsoft.Bcl.Cryptography 10.0.2: vulnerable to GHSA-jhxf-6qff-p2jg (CVE-2026-128145,
+      patched in 10.0.16). A direct reference raises the version NuGet resolves for the whole graph.
+      Remove this pin once Microsoft.Identity.Web depends on IdentityModel 8.26.0 or later
+      (check with "dotnet list package" and its include-transitive and vulnerable options).
+    -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
   </ItemGroup>
 
 </Project>
