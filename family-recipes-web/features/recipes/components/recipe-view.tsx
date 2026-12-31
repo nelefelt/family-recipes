@@ -4,6 +4,7 @@ import { recipeCategoryLabels, sortRecipeCategories } from "@/features/recipes/c
 import { AiGeneratedTag } from "@/features/recipes/components/ai-generated-tag";
 import { PortionPicker } from "@/features/recipes/components/portion-picker";
 import { RecipePhoto } from "@/features/recipes/components/recipe-photo";
+import { ShoppingListButton } from "@/features/recipes/components/shopping-list-dialog";
 import { formatScaledIngredient, hasUnscaledNumbers } from "@/features/recipes/mappers/scale-amount";
 import { formatStoredIngredient } from "@/features/recipes/mappers/to-recipe-form-values";
 import type { RecipeResponse } from "@/features/recipes/types/recipe";
@@ -83,6 +84,13 @@ export const RecipeView = ({ recipe, chosenPortions, onPortionsChange }: RecipeV
               <Leaf aria-hidden="true" className="size-[18px]" />
             </div>
             <h2 className="mr-auto text-base font-bold text-foreground">Ingredienser</h2>
+            {recipe.ingredients.length > 0 ? (
+              <ShoppingListButton
+                recipeTitle={recipe.title}
+                portions={portions}
+                items={recipe.ingredients.map((ingredient) => ({ id: ingredient.id, text: formatIngredient(ingredient) }))}
+              />
+            ) : null}
             {recipePortions !== null && portions !== null && onPortionsChange ? (
               <div className="basis-full sm:basis-auto">
                 <PortionPicker recipePortions={recipePortions} chosen={portions} onChange={onPortionsChange} />
